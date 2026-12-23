@@ -1,8 +1,8 @@
 
 
-from xm_solarlib.version import __version__  # noqa: F401
+from xm_solarlib.version import __version__
 
-from xm_solarlib import (  # noqa: F401
+from xm_solarlib import (
     # list spectrum first so it's available for atmosphere & pvsystem (GH 1628)
     spectrum,
     pvfactors,

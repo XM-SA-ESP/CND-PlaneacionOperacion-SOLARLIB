@@ -18,7 +18,7 @@
 
 ```poetry env info```
 
-ejemplo: */home/{user}/.cache/pypoetry/virtualenvs/xm-solarlib-C5Mlu42b-py3.10*
+ejemplo: */home/{user}/.cache/pypoetry/virtualenvs/xm-solarlib-C5Mlu42b-py3.12*
 
 ### Correr test
 

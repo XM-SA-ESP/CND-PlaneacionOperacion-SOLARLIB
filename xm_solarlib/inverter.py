@@ -51,8 +51,7 @@ def _sandia_limits(power_ac, p_dc, paco, pnt, pso):
 
 def sandia_multi(v_dc, p_dc, inverter):
     r"""
-    Convierte la potencia y el voltaje DC en potencia AC para un inversor con múltiples
-    entradas MPPT.
+    Convierte la potencia y el voltaje DC en potencia AC para un inversor con múltiples entradas MPPT.
 
     Usa el modelo de inversor conectado a la red de Sandia [1]_. Extensión de [1]_
     para inversores con múltiples entradas desequilibradas como se describe en [2]_.
@@ -97,9 +96,7 @@ def sandia_multi(v_dc, p_dc, inverter):
     for vdc, pdc in zip(v_dc, p_dc):
         power_ac += pdc / power_dc * _sandia_eff(vdc, power_dc, inverter)
 
-    return _sandia_limits(
-        power_ac, power_dc, inverter["Paco"], inverter["Pnt"], inverter["Pso"]
-    )
+    return _sandia_limits(power_ac, power_dc, inverter["Paco"], inverter["Pnt"], inverter["Pso"])
 
 
 def fit_sandia(ac_power, dc_power, dc_voltage, dc_voltage_level, p_ac_0, p_nt):
@@ -115,13 +112,11 @@ def fit_sandia(ac_power, dc_power, dc_voltage, dc_voltage_level, p_ac_0, p_nt):
     dc_voltage : array_like
         Voltaje de entrada de CC en cada punto de datos [V].
     dc_voltage_level : array_like
-        Nivel de voltaje de entrada de CC en cada punto de datos. Los valores deben ser 'Vmin',
-        'Vnom' o 'Vmax'.
+        Nivel de voltaje de entrada de CC en cada punto de datos. Los valores deben ser 'Vmin', 'Vnom' o 'Vmax'.
     p_ac_0 : float
         Potencia nominal de CA del inversor [W].
     p_nt : float
-        Consumo de energía en la noche, es decir, la potencia consumida cuando el inversor no está entregando
-        potencia de CA. [W]
+        Consumo de energía en la noche, es decir, la potencia consumida cuando el inversor no está entregando potencia de CA. [W]
 
     Returns
     -------
@@ -137,8 +132,7 @@ def fit_sandia(ac_power, dc_power, dc_voltage, dc_voltage_level, p_ac_0, p_nt):
     -----
     El procedimiento de ajuste para estimar parámetros se describe en [2]_.
     Un punto de datos es un par de valores (dc_power, ac_power). Típicamente, el rendimiento del inversor se mide
-    o describe en tres niveles de voltaje de entrada de CC,
-    denominados 'Vmin', 'Vnom' y 'Vmax', y en cada nivel, la eficiencia del inversor
+    o describe en tres niveles de voltaje de entrada de CC,np. denominados 'Vmin', 'Vnom' y 'Vmax', y en cada nivel, la eficiencia del inversor
     se determina a varios niveles de potencia de salida. Por ejemplo,
     el protocolo de prueba del inversor CEC [3]_ especifica la medición de la potencia de entrada de CC
     que entrega potencia de salida de CA de 0.1, 0.2, 0.3, 0.5, 0.75 y 1.0 de
@@ -153,7 +147,7 @@ def fit_sandia(ac_power, dc_power, dc_voltage, dc_voltage_level, p_ac_0, p_nt):
     .. [3] W. Bower, et al., "Protocolo de Prueba de Rendimiento para Evaluar
        Inversores Utilizados en Sistemas Fotovoltaicos Conectados a la Red", disponible en
        https://www.energy.ca.gov/sites/default/files/2020-06/2004-11-22_Sandia_Test_Protocol_ada.pdf
-    """  # noqa: E501
+    """
 
     voltage_levels = ["Vmin", "Vnom", "Vmax"]
 
@@ -170,9 +164,7 @@ def fit_sandia(ac_power, dc_power, dc_voltage, dc_voltage_level, p_ac_0, p_nt):
     x_d = v_d - v_nom
 
     # dataframe vacío para contener variables intermedias
-    coeffs = pd.DataFrame(
-        index=voltage_levels, columns=["a", "b", "c", "p_dc", "p_s0"], data=np.nan
-    )
+    coeffs = pd.DataFrame(index=voltage_levels, columns=["a", "b", "c", "p_dc", "p_s0"], data=np.nan)
 
     def solve_quad(a, b, c):
         return (-b + (b**2 - 4 * a * c) ** 0.5) / (2 * a)
@@ -199,9 +191,9 @@ def fit_sandia(ac_power, dc_power, dc_voltage, dc_voltage_level, p_ac_0, p_nt):
         coeffs["p_dc"][d] = p_dc
         coeffs["p_s0"][d] = p_s0
 
-    b_dc0, b_dc1, c1 = extract_c(x_d, coeffs["p_dc"])
-    b_s0, b_s1, c2 = extract_c(x_d, coeffs["p_s0"])
-    b_c0, b_c1, c3 = extract_c(x_d, coeffs["a"])
+    b_dc0, _, c1 = extract_c(x_d, coeffs["p_dc"])
+    b_s0, _, c2 = extract_c(x_d, coeffs["p_s0"])
+    b_c0, _, c3 = extract_c(x_d, coeffs["a"])
 
     p_dc0 = b_dc0
     p_s0 = b_s0

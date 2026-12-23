@@ -598,55 +598,106 @@ double third_order_polynomial(double a, double b, double c, double d, double x)
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
-int validate_inputs(spa_data *spa)
+static int validate_range_int(int value, int min, int max, int error_code)
 {
-    if ((spa->year        < -2000) || (spa->year        > 6000)) return 1;
-    if ((spa->month       < 1    ) || (spa->month       > 12  )) return 2;
-    if ((spa->day         < 1    ) || (spa->day         > 31  )) return 3;
-    if ((spa->hour        < 0    ) || (spa->hour        > 24  )) return 4;
-    if ((spa->minute      < 0    ) || (spa->minute      > 59  )) return 5;
-    if ((spa->second      < 0    ) || (spa->second      >=60  )) return 6;
-    if ((spa->pressure    < 0    ) || (spa->pressure    > 5000)) return 12;
-    if ((spa->temperature <= -273) || (spa->temperature > 6000)) return 13;
-    if ((spa->delta_ut1   <= -1  ) || (spa->delta_ut1   >= 1  )) return 17;
-	if ((spa->hour        == 24  ) && (spa->minute      > 0   )) return 5;
-    if ((spa->hour        == 24  ) && (spa->second      > 0   )) return 6;
+    return (value < min || value > max) ? error_code : 0;
+}
 
-    if (fabs(spa->delta_t)       > 8000    ) return 7;
-    if (fabs(spa->time_zone)      > 18      ) return 8;
-    if (fabs(spa->longitude)     > 180     ) return 9;
-    if (fabs(spa->latitude)      > 90      ) return 10;
-    if (fabs(spa->atmos_refract) > 5       ) return 16;
-    if (     spa->elevation      < -6500000) return 11;
+static int validate_range_double(double value, double min, double max, int error_code)
+{
+    return (value < min || value > max) ? error_code : 0;
+}
 
-    if ((spa->function == SPA_ZA_INC) || (spa->function == SPA_ALL))
-    {
-        if (fabs(spa->slope)         > 360) return 14;
-        if (fabs(spa->azm_rotation)  > 360) return 15;
+static int validate_abs_double(double value, double max, int error_code)
+{
+    return (fabs(value) > max) ? error_code : 0;
+}
+
+static int validate_inputs(const spa_data *spa)
+{
+    int result;
+
+    if ((result = validate_inputs_1(spa)) != 0) return result;
+
+    if (spa->dateTime.hour == 24) {
+        if (spa->dateTime.minute > 0) return 5;
+        if (spa->dateTime.second > 0) return 6;
+    }
+
+    if ((result = validate_inputs_2(spa)) != 0) return result;
+
+    if ((spa->localInput.function == SPA_ZA_INC) || (spa->localInput.function == SPA_ALL)) {
+        if ((result = validate_abs_double(spa->localInput.slope, 360, 14)) != 0) return result;
+        if ((result = validate_abs_double(spa->localInput.azm_rotation, 360, 15)) != 0) return result;
     }
 
     return 0;
 }
-///////////////////////////////////////////////////////////////////////////////////////////////
-double julian_day (int year, int month, int day, int hour, int minute, double second, double dut1, double tz)
-{
-    double day_decimal, julian_day, a;
 
-    day_decimal = day + (hour - tz + (minute + (second + dut1)/60.0)/60.0)/24.0;
+static int validate_inputs_1(const spa_data *spa)
+{
+    int result;
+
+    if ((result = validate_range_int(spa->dateTime.year, -2000, 6000, 1)) != 0) return result;
+    if ((result = validate_range_int(spa->dateTime.month, 1, 12, 2)) != 0) return result;
+    if ((result = validate_range_int(spa->dateTime.day, 1, 31, 3)) != 0) return result;
+    if ((result = validate_range_int(spa->dateTime.hour, 0, 24, 4)) != 0) return result;
+    if ((result = validate_range_int(spa->dateTime.minute, 0, 59, 5)) != 0) return result;
+    if ((result = validate_range_double(spa->dateTime.second, 0, 60, 6)) != 0) return result;
+    if ((result = validate_range_double(spa->localInput.pressure, 0, 5000, 12)) != 0) return result;
+    if ((result = validate_range_double(spa->localInput.temperature, -273, 6000, 13)) != 0) return result;
+    if ((result = validate_range_double(spa->dateTime.delta_ut1, -1, 1, 17)) != 0) return result;
+
+    return 0;
+}   
+
+static int validate_inputs_2(const spa_data *spa)
+{
+    int result;
+
+    if ((result = validate_abs_double(spa->dateTime.delta_t, 8000, 7)) != 0) return result;
+    if ((result = validate_abs_double(spa->dateTime.time_zone, 18, 8)) != 0) return result;
+    if ((result = validate_abs_double(spa->localInput.longitude, 180, 9)) != 0) return result;
+    if ((result = validate_abs_double(spa->localInput.latitude, 90, 10)) != 0) return result;
+    if ((result = validate_abs_double(spa->localInput.atmos_refract, 5, 16)) != 0) return result;
+    if (spa->localInput.elevation < -6500000) return 11;
+
+    return 0;
+}   
+///////////////////////////////////////////////////////////////////////////////////////////////
+struct DateStruct {
+    int year;
+    int month;
+    int day;
+};
+struct TimeStruct {
+    int hour;
+    int minute;
+    double second;
+    double dut1;
+    double tz;
+};
+double julian_day (struct DateStruct date, struct TimeStruct time)
+{
+    double day_julian;
+    double a;
+    int month = date.month;
+    int year = date.year;
+    double day_decimal = date.day + (time.hour - time.tz + (time.minute + (time.second + time.dut1)/60.0)/60.0)/24.0;
 
     if (month < 3) {
         month += 12;
         year--;
     }
 
-    julian_day = integer(365.25*(year+4716.0)) + integer(30.6001*(month+1)) + day_decimal - 1524.5;
+    day_julian = integer(365.25*(year+4716.0)) + integer(30.6001*(month+1)) + day_decimal - 1524.5;
 
-    if (julian_day > 2299160.0) {
+    if (day_julian > 2299160.0) {
         a = integer(year/100);
-        julian_day += (2 - a + integer(a/4));
+        day_julian += (2 - a + integer(a/4));
     }
 
-    return julian_day;
+    return day_julian;
 }
 
 double julian_century(double jd)
@@ -671,21 +722,17 @@ double julian_ephemeris_millennium(double jce)
 
 double earth_periodic_term_summation(const double terms[][TERM_COUNT], int count, double jme)
 {
-    int i;
     double sum=0;
-
-    for (i = 0; i < count; i++)
+    for (int i = 0; i < count; i++)
         sum += terms[i][TERM_A]*cos(terms[i][TERM_B]+terms[i][TERM_C]*jme);
 
     return sum;
 }
 
-double earth_values(double term_sum[], int count, double jme)
+double earth_values(const double term_sum[], int count, double jme)
 {
-    int i;
     double sum=0;
-
-    for (i = 0; i < count; i++)
+    for (int i = 0; i < count; i++)
         sum += term_sum[i]*pow(jme, i);
 
     sum /= 1.0e8;
@@ -696,9 +743,7 @@ double earth_values(double term_sum[], int count, double jme)
 double earth_heliocentric_longitude(double jme)
 {
     double sum[L_COUNT];
-    int i;
-
-    for (i = 0; i < L_COUNT; i++)
+    for (int i = 0; i < L_COUNT; i++)
         sum[i] = earth_periodic_term_summation(L_TERMS[i], l_subcount[i], jme);
 
     return limit_degrees(rad2deg(earth_values(sum, L_COUNT, jme)));
@@ -708,9 +753,7 @@ double earth_heliocentric_longitude(double jme)
 double earth_heliocentric_latitude(double jme)
 {
     double sum[B_COUNT];
-    int i;
-
-    for (i = 0; i < B_COUNT; i++)
+    for (int i = 0; i < B_COUNT; i++)
         sum[i] = earth_periodic_term_summation(B_TERMS[i], b_subcount[i], jme);
 
     return rad2deg(earth_values(sum, B_COUNT, jme));
@@ -720,9 +763,7 @@ double earth_heliocentric_latitude(double jme)
 double earth_radius_vector(double jme)
 {
     double sum[R_COUNT];
-    int i;
-
-    for (i = 0; i < R_COUNT; i++)
+    for (int i = 0; i < R_COUNT; i++)
         sum[i] = earth_periodic_term_summation(R_TERMS[i], r_subcount[i], jme);
 
     return earth_values(sum, R_COUNT, jme);
@@ -768,24 +809,22 @@ double ascending_longitude_moon(double jce)
     return third_order_polynomial(1.0/450000.0, 0.0020708, -1934.136261, 125.04452, jce);
 }
 
-double xy_term_summation(int i, double x[TERM_X_COUNT])
+double xy_term_summation(int i, const double x[TERM_X_COUNT])
 {
-    int j;
     double sum=0;
-
-    for (j = 0; j < TERM_Y_COUNT; j++)
+    for (int j = 0; j < TERM_Y_COUNT; j++)
         sum += x[j]*Y_TERMS[i][j];
 
     return sum;
 }
 
-void nutation_longitude_and_obliquity(double jce, double x[TERM_X_COUNT], double *del_psi,
-                                                                          double *del_epsilon)
+void nutation_longitude_and_obliquity(double jce, const double x[TERM_X_COUNT], double *del_psi, double *del_epsilon)
 {
-    int i;
-    double xy_term_sum, sum_psi=0, sum_epsilon=0;
+    double xy_term_sum;
+    double sum_psi=0;
+    double sum_epsilon=0;
 
-    for (i = 0; i < Y_COUNT; i++) {
+    for (int i = 0; i < Y_COUNT; i++) {
         xy_term_sum  = deg2rad(xy_term_summation(i, x));
         sum_psi     += (PE_TERMS[i][TERM_PSI_A] + jce*PE_TERMS[i][TERM_PSI_B])*sin(xy_term_sum);
         sum_epsilon += (PE_TERMS[i][TERM_EPS_C] + jce*PE_TERMS[i][TERM_EPS_D])*cos(xy_term_sum);
@@ -981,7 +1020,7 @@ void approx_sun_rise_and_set(double *m_rts, double h0)
     m_rts[SUN_TRANSIT] = limit_zero2one(m_rts[SUN_TRANSIT]);
 }
 
-double rts_alpha_delta_prime(double *ad, double n)
+double rts_alpha_delta_prime(const double *ad, double n)
 {
     double a = ad[JD_ZERO] - ad[JD_MINUS];
     double b = ad[JD_PLUS] - ad[JD_ZERO];
@@ -1001,8 +1040,8 @@ double rts_sun_altitude(double latitude, double delta_prime, double h_prime)
                         cos(latitude_rad)*cos(delta_prime_rad)*cos(deg2rad(h_prime))));
 }
 
-double sun_rise_and_set(double *m_rts,   double *h_rts,   double *delta_prime, double latitude,
-                        double *h_prime, double h0_prime, int sun)
+double sun_rise_and_set(const double *m_rts, const double *h_rts, const double *delta_prime, double latitude,
+                        const double *h_prime, double h0_prime, int sun)
 {
     return m_rts[sun] + (h_rts[sun] - h0_prime) /
           (360.0*cos(deg2rad(delta_prime[sun]))*cos(deg2rad(latitude))*sin(deg2rad(h_prime[sun])));
@@ -1016,37 +1055,37 @@ void calculate_geocentric_sun_right_ascension_and_declination(spa_data *spa)
 {
     double x[TERM_X_COUNT];
 
-    spa->jc = julian_century(spa->jd);
+    spa->julian.jc = julian_century(spa->julian.jd);
 
-    spa->jde = julian_ephemeris_day(spa->jd, spa->delta_t);
-    spa->jce = julian_ephemeris_century(spa->jde);
-    spa->jme = julian_ephemeris_millennium(spa->jce);
+    spa->julian.jde = julian_ephemeris_day(spa->julian.jd, spa->dateTime.delta_t);
+    spa->julian.jce = julian_ephemeris_century(spa->julian.jde);
+    spa->julian.jme = julian_ephemeris_millennium(spa->julian.jce);
 
-    spa->l = earth_heliocentric_longitude(spa->jme);
-    spa->b = earth_heliocentric_latitude(spa->jme);
-    spa->r = earth_radius_vector(spa->jme);
+    spa->earth.l = earth_heliocentric_longitude(spa->julian.jme);
+    spa->earth.b = earth_heliocentric_latitude(spa->julian.jme);
+    spa->earth.r = earth_radius_vector(spa->julian.jme);
 
-    spa->theta = geocentric_longitude(spa->l);
-    spa->beta  = geocentric_latitude(spa->b);
+    spa->earth.theta = geocentric_longitude(spa->earth.l);
+    spa->earth.beta  = geocentric_latitude(spa->earth.b);
 
-    x[TERM_X0] = spa->x0 = mean_elongation_moon_sun(spa->jce);
-    x[TERM_X1] = spa->x1 = mean_anomaly_sun(spa->jce);
-    x[TERM_X2] = spa->x2 = mean_anomaly_moon(spa->jce);
-    x[TERM_X3] = spa->x3 = argument_latitude_moon(spa->jce);
-    x[TERM_X4] = spa->x4 = ascending_longitude_moon(spa->jce);
+    x[TERM_X0] = spa->earth.x0 = mean_elongation_moon_sun(spa->julian.jce);
+    x[TERM_X1] = spa->earth.x1 = mean_anomaly_sun(spa->julian.jce);
+    x[TERM_X2] = spa->earth.x2 = mean_anomaly_moon(spa->julian.jce);
+    x[TERM_X3] = spa->earth.x3 = argument_latitude_moon(spa->julian.jce);
+    x[TERM_X4] = spa->earth.x4 = ascending_longitude_moon(spa->julian.jce);
 
-    nutation_longitude_and_obliquity(spa->jce, x, &(spa->del_psi), &(spa->del_epsilon));
+    nutation_longitude_and_obliquity(spa->julian.jce, x, &(spa->earth.del_psi), &(spa->earth.del_epsilon));
 
-    spa->epsilon0 = ecliptic_mean_obliquity(spa->jme);
-    spa->epsilon  = ecliptic_true_obliquity(spa->del_epsilon, spa->epsilon0);
+    spa->earth.epsilon0 = ecliptic_mean_obliquity(spa->julian.jme);
+    spa->earth.epsilon  = ecliptic_true_obliquity(spa->earth.del_epsilon, spa->earth.epsilon0);
 
-    spa->del_tau   = aberration_correction(spa->r);
-    spa->lamda     = apparent_sun_longitude(spa->theta, spa->del_psi, spa->del_tau);
-    spa->nu0       = greenwich_mean_sidereal_time (spa->jd, spa->jc);
-    spa->nu        = greenwich_sidereal_time (spa->nu0, spa->del_psi, spa->epsilon);
+    spa->calc.del_tau   = aberration_correction(spa->earth.r);
+    spa->calc.lamda     = apparent_sun_longitude(spa->earth.theta, spa->earth.del_psi, spa->calc.del_tau);
+    spa->calc.nu0       = greenwich_mean_sidereal_time (spa->julian.jd, spa->julian.jc);
+    spa->calc.nu        = greenwich_sidereal_time (spa->calc.nu0, spa->earth.del_psi, spa->earth.epsilon);
 
-    spa->alpha = geocentric_right_ascension(spa->lamda, spa->epsilon, spa->beta);
-    spa->delta = geocentric_declination(spa->beta, spa->epsilon, spa->lamda);
+    spa->calc.alpha = geocentric_right_ascension(spa->calc.lamda, spa->earth.epsilon, spa->earth.beta);
+    spa->calc.delta = geocentric_declination(spa->earth.beta, spa->earth.epsilon, spa->calc.lamda);
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -1056,69 +1095,76 @@ void calculate_geocentric_sun_right_ascension_and_declination(spa_data *spa)
 void calculate_eot_and_sun_rise_transit_set(spa_data *spa)
 {
     spa_data sun_rts;
-    double nu, m, h0, n;
-    double alpha[JD_COUNT], delta[JD_COUNT];
-    double m_rts[SUN_COUNT], nu_rts[SUN_COUNT], h_rts[SUN_COUNT];
-    double alpha_prime[SUN_COUNT], delta_prime[SUN_COUNT], h_prime[SUN_COUNT];
-    double h0_prime = -1*(SUN_RADIUS + spa->atmos_refract);
+    double nu;
+    double m;
+    double h0;
+    double n;
+    double alpha[JD_COUNT];
+    double delta[JD_COUNT];
+    double m_rts[SUN_COUNT];
+    double nu_rts[SUN_COUNT];
+    double h_rts[SUN_COUNT];
+    double alpha_prime[SUN_COUNT];
+    double delta_prime[SUN_COUNT];
+    double h_prime[SUN_COUNT];
+    double h0_prime = -1*(SUN_RADIUS + spa->localInput.atmos_refract);
     int i;
 
 	sun_rts  = *spa;
-    m        = sun_mean_longitude(spa->jme);
-    spa->eot = eot(m, spa->alpha, spa->del_psi, spa->epsilon);
+    m        = sun_mean_longitude(spa->julian.jme);
+    spa->calc.eot = eot(m, spa->calc.alpha, spa->earth.del_psi, spa->earth.epsilon);
 
-    sun_rts.hour = sun_rts.minute = sun_rts.second = 0;
-	sun_rts.delta_ut1 = sun_rts.time_zone = 0.0;
+    sun_rts.dateTime.hour = sun_rts.dateTime.minute = sun_rts.dateTime.second = 0;
+	sun_rts.dateTime.delta_ut1 = sun_rts.dateTime.time_zone = 0.0;
 
-    sun_rts.jd = julian_day (sun_rts.year,   sun_rts.month,  sun_rts.day,       sun_rts.hour,
-		                     sun_rts.minute, sun_rts.second, sun_rts.delta_ut1, sun_rts.time_zone);
+    struct DateStruct date = {sun_rts.dateTime.year, sun_rts.dateTime.month, sun_rts.dateTime.day};
+    struct TimeStruct time = {sun_rts.dateTime.hour, sun_rts.dateTime.minute, sun_rts.dateTime.second, sun_rts.dateTime.delta_ut1, sun_rts.dateTime.time_zone};
+    sun_rts.julian.jd = julian_day (date, time);
 
     calculate_geocentric_sun_right_ascension_and_declination(&sun_rts);
-    nu = sun_rts.nu;
+    nu = sun_rts.calc.nu;
 
-    sun_rts.delta_t = 0;
-    sun_rts.jd--;
+    sun_rts.dateTime.delta_t = 0;
+    sun_rts.julian.jd--;
     for (i = 0; i < JD_COUNT; i++) {
         calculate_geocentric_sun_right_ascension_and_declination(&sun_rts);
-        alpha[i] = sun_rts.alpha;
-        delta[i] = sun_rts.delta;
+        alpha[i] = sun_rts.calc.alpha;
+        delta[i] = sun_rts.calc.delta;
         sun_rts.jd++;
     }
 
-    m_rts[SUN_TRANSIT] = approx_sun_transit_time(alpha[JD_ZERO], spa->longitude, nu);
-    h0 = sun_hour_angle_at_rise_set(spa->latitude, delta[JD_ZERO], h0_prime);
+    m_rts[SUN_TRANSIT] = approx_sun_transit_time(alpha[JD_ZERO], spa->localInput.longitude, nu);
+    h0 = sun_hour_angle_at_rise_set(spa->localInput.latitude, delta[JD_ZERO], h0_prime);
 
     if (h0 >= 0) {
-
         approx_sun_rise_and_set(m_rts, h0);
 
         for (i = 0; i < SUN_COUNT; i++) {
-
             nu_rts[i]      = nu + 360.985647*m_rts[i];
 
-            n              = m_rts[i] + spa->delta_t/86400.0;
+            n              = m_rts[i] + spa->dateTime.delta_t/86400.0;
             alpha_prime[i] = rts_alpha_delta_prime(alpha, n);
             delta_prime[i] = rts_alpha_delta_prime(delta, n);
 
-            h_prime[i]     = limit_degrees180pm(nu_rts[i] + spa->longitude - alpha_prime[i]);
+            h_prime[i]     = limit_degrees180pm(nu_rts[i] + spa->localInput.longitude - alpha_prime[i]);
 
-            h_rts[i]       = rts_sun_altitude(spa->latitude, delta_prime[i], h_prime[i]);
+            h_rts[i]       = rts_sun_altitude(spa->localInput.latitude, delta_prime[i], h_prime[i]);
         }
 
-        spa->srha = h_prime[SUN_RISE];
-        spa->ssha = h_prime[SUN_SET];
-        spa->sta  = h_rts[SUN_TRANSIT];
+        spa->calc.srha = h_prime[SUN_RISE];
+        spa->calc.ssha = h_prime[SUN_SET];
+        spa->calc.sta  = h_rts[SUN_TRANSIT];
 
-        spa->suntransit = dayfrac_to_local_hr(m_rts[SUN_TRANSIT] - h_prime[SUN_TRANSIT] / 360.0,
-                                              spa->time_zone);
+        spa->output.suntransit = dayfrac_to_local_hr(m_rts[SUN_TRANSIT] - h_prime[SUN_TRANSIT] / 360.0,
+                                              spa->dateTime.time_zone);
 
-        spa->sunrise = dayfrac_to_local_hr(sun_rise_and_set(m_rts, h_rts, delta_prime,
-                          spa->latitude, h_prime, h0_prime, SUN_RISE), spa->time_zone);
+        spa->output.sunrise = dayfrac_to_local_hr(sun_rise_and_set(m_rts, h_rts, delta_prime,
+                          spa->localInput.latitude, h_prime, h0_prime, SUN_RISE), spa->dateTime.time_zone);
 
-        spa->sunset  = dayfrac_to_local_hr(sun_rise_and_set(m_rts, h_rts, delta_prime,
-                          spa->latitude, h_prime, h0_prime, SUN_SET),  spa->time_zone);
+        spa->output.sunset  = dayfrac_to_local_hr(sun_rise_and_set(m_rts, h_rts, delta_prime,
+                          spa->localInput.latitude, h_prime, h0_prime, SUN_SET),  spa->dateTime.time_zone);
 
-    } else spa->srha= spa->ssha= spa->sta= spa->suntransit= spa->sunrise= spa->sunset= -99999;
+    } else spa->calc.srha= spa->calc.ssha= spa->calc.sta= spa->output.suntransit= spa->output.sunrise= spa->output.sunset= -99999;
 
 }
 
@@ -1134,35 +1180,35 @@ int spa_calculate(spa_data *spa)
 
     if (result == 0)
     {
-        spa->jd = julian_day (spa->year,   spa->month,  spa->day,       spa->hour,
-			                  spa->minute, spa->second, spa->delta_ut1, spa->time_zone);
+        struct DateStruct date = {spa->dateTime.year, spa->dateTime.month, spa->dateTime.day};
+        struct TimeStruct time = {spa->dateTime.hour, spa->dateTime.minute, spa->dateTime.second, spa->dateTime.delta_ut1, spa->dateTime.time_zone};
+        spa->julian.jd = julian_day (date, time);
 
         calculate_geocentric_sun_right_ascension_and_declination(spa);
 
-        spa->h  = observer_hour_angle(spa->nu, spa->longitude, spa->alpha);
-        spa->xi = sun_equatorial_horizontal_parallax(spa->r);
+        spa->calc.h  = observer_hour_angle(spa->calc.nu, spa->localInput.longitude, spa->calc.alpha);
+        spa->calc.xi = sun_equatorial_horizontal_parallax(spa->earth.r);
 
-        right_ascension_parallax_and_topocentric_dec(spa->latitude, spa->elevation, spa->xi,
-                                spa->h, spa->delta, &(spa->del_alpha), &(spa->delta_prime));
+        right_ascension_parallax_and_topocentric_dec(spa->localInput.latitude, spa->localInput.elevation, spa->calc.xi,
+                                spa->calc.h, spa->calc.delta, &(spa->calc.del_alpha), &(spa->calc.delta_prime));
 
-        spa->alpha_prime = topocentric_right_ascension(spa->alpha, spa->del_alpha);
-        spa->h_prime     = topocentric_local_hour_angle(spa->h, spa->del_alpha);
+        spa->calc.alpha_prime = topocentric_right_ascension(spa->calc.alpha, spa->calc.del_alpha);
+        spa->calc.h_prime = topocentric_local_hour_angle(spa->calc.h, spa->calc.del_alpha);
 
-        spa->e0      = topocentric_elevation_angle(spa->latitude, spa->delta_prime, spa->h_prime);
-        spa->del_e   = atmospheric_refraction_correction(spa->pressure, spa->temperature,
-                                                         spa->atmos_refract, spa->e0);
-        spa->e       = topocentric_elevation_angle_corrected(spa->e0, spa->del_e);
+        spa->output.e0 = topocentric_elevation_angle(spa->localInput.latitude, spa->calc.delta_prime, spa->calc.h_prime);
+        spa->calc.del_e = atmospheric_refraction_correction(spa->localInput.pressure, spa->localInput.temperature,
+                                                         spa->localInput.atmos_refract, spa->output.e0);
+        spa->output.e = topocentric_elevation_angle_corrected(spa->output.e0, spa->calc.del_e);
 
-        spa->zenith        = topocentric_zenith_angle(spa->e);
-        spa->azimuth_astro = topocentric_azimuth_angle_astro(spa->h_prime, spa->latitude,
-                                                                           spa->delta_prime);
-        spa->azimuth       = topocentric_azimuth_angle(spa->azimuth_astro);
+        spa->output.zenith = topocentric_zenith_angle(spa->output.e);
+        spa->output.azimuth_astro = topocentric_azimuth_angle_astro(spa->calc.h_prime, spa->localInput.latitude, spa->calc.delta_prime);
+        spa->output.azimuth = topocentric_azimuth_angle(spa->output.azimuth_astro);
 
-        if ((spa->function == SPA_ZA_INC) || (spa->function == SPA_ALL))
-            spa->incidence  = surface_incidence_angle(spa->zenith, spa->azimuth_astro,
-                                                      spa->azm_rotation, spa->slope);
+        if ((spa->localInput.function == SPA_ZA_INC) || (spa->localInput.function == SPA_ALL))
+            spa->output.incidence  = surface_incidence_angle(spa->output.zenith, spa->output.azimuth_astro,
+                                                      spa->localInput.azm_rotation, spa->localInput.slope);
 
-        if ((spa->function == SPA_ZA_RTS) || (spa->function == SPA_ALL))
+        if ((spa->localInput.function == SPA_ZA_RTS) || (spa->localInput.function == SPA_ALL))
             calculate_eot_and_sun_rise_transit_set(spa);
     }
 

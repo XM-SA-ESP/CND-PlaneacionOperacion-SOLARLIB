@@ -2,7 +2,7 @@ import pytest
 import numpy as np
 from  xm_solarlib.pvfactors.geometry.base import \
     BaseSide, ShadeCollection, PVSurface, PVSegment, \
-    _coords_from_center_tilt_length, _get_solar_2d_vectors
+    BasePVArray, _coords_from_center_tilt_length, _get_solar_2d_vectors
 from shapely.geometry import LineString, Point
 
 
@@ -29,6 +29,49 @@ def test_shade_collection():
 
     assert str(err.value) \
         == "Cannot request n_vector if all elements not collinear"
+
+
+def test_empty_geometry_defaults_and_weighted_side_params():
+    empty_side = BaseSide()
+    assert empty_side.n_vector is None
+
+    empty_surface = PVSurface([])
+    assert empty_surface.n_vector is None
+
+    side = BaseSide.from_linestring_coords(
+        [(0., 0.), (2., 0.)], param_names=['value'])
+    side.update_params({'value': 3.})
+    assert side.get_param_weighted('value') == 3.
+    assert side.get_param_ww('value') == 6.
+
+
+def test_surface_plot_with_index(mocker):
+    surface = PVSurface([(0., 0.), (1., 0.)], index=4)
+    mocker.patch('xm_solarlib.pvfactors.geometry.base.plot_coords')
+    mocker.patch('xm_solarlib.pvfactors.geometry.base.plot_bounds')
+    mocker.patch('xm_solarlib.pvfactors.geometry.base.plot_line')
+    ax = mocker.Mock()
+
+    surface.plot(ax, with_index=True)
+
+    ax.text.assert_called_once()
+
+
+def test_shade_collection_add_linestring_uses_collection_normal():
+    collection = ShadeCollection(
+        [PVSurface([(0., 0.), (1., 0.)], normal_vector=[0., 1.])])
+    collection.add_linestring(LineString([(1., 0.), (2., 0.)]))
+
+    np.testing.assert_array_equal(collection.list_surfaces[-1].n_vector,
+                                  [0., 1.])
+
+
+def test_empty_shade_collection_normal_and_base_array_fit():
+    collection = ShadeCollection()
+    assert collection.n_vector is None
+
+    with pytest.raises(NotImplementedError):
+        BasePVArray().fit()
 
 
 def test_cast_shadow_segment():

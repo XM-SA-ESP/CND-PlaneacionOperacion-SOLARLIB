@@ -88,7 +88,6 @@ def fit_cec_sam(celltype, v_mp, i_mp, v_oc, i_sc, alpha_sc, beta_voc,
 
     result = PySSC.ssc_sim_from_dict(datadict)
     if result['cmod_success'] == 1:
-        return tuple([result[k] for k in ['Il', 'Io', 'Rs', 'Rsh', 'a',
-                      'Adj']])
+        return tuple(result[k] for k in ['Il', 'Io', 'Rs', 'Rsh', 'a', 'Adj'])
     else:
         raise RuntimeError('Parameter estimation failed')

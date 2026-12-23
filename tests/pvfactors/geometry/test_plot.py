@@ -22,6 +22,13 @@ def test_plot_coords_point(setup_axes):
     # Asserts para las coordenadas del punto
     assert len(ax.lines) == 1  # Debería haber un solo punto trazado
 
+
+def test_plot_coords_multi_line(setup_axes):
+    ax = setup_axes
+    plot_coords(ax, multi_line)
+    assert len(ax.lines) == 2
+
+
 def test_plot_line(setup_axes):
     ax = setup_axes
     line_color = 'red'
@@ -35,3 +42,15 @@ def test_plot_line_multi_line(setup_axes):
     plot_line(ax, multi_line, line_color)
     # Asserts para la línea múltiple
     assert len(ax.lines) == 2  # Se trazan dos líneas
+
+
+def test_plot_bounds(setup_axes):
+    ax = setup_axes
+    plot_bounds(ax, point)
+    # Asserts para los límites del punto
+    assert len(ax.lines) == 1  # Debería haber un solo punto trazado
+
+    point2 = Point(5, 5)
+    plot_bounds(ax, point2)
+    # Asserts para los límites del punto
+    assert len(ax.lines) == 2

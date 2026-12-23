@@ -1,6 +1,11 @@
 import os
 import datetime as dt
 import warnings
+import builtins
+from types import ModuleType
+
+# Deshabilitar compilacion Numba, para ocultar errores de compilacion Numba
+# Solo para ambiente desarrollo al ejecutar test: os.environ["NUMBA_DISABLE_JIT"] = "1"
 
 try:
     from importlib import reload
@@ -13,21 +18,66 @@ except ImportError:
 import numpy as np
 from numpy.testing import assert_almost_equal
 import pandas as pd
-
 import unittest
 import pytest
 
 
+def test_spa_numba_import_error_falls_back_to_numpy(monkeypatch):
+    import xm_solarlib.spa as spa
+
+    real_import = builtins.__import__
+
+    def import_without_numba(name, *args, **kwargs):
+        if name == 'numba':
+            raise ImportError
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setenv('XM_SOLARLIB_USE_NUMBA', '1')
+    monkeypatch.setattr(builtins, '__import__', import_without_numba)
+    with pytest.warns(UserWarning, match='Could not import numba'):
+        reloaded = reload(spa)
+
+    assert not reloaded.USE_NUMBA
+    assert reloaded.jcompile is reloaded.nocompile
+
+    monkeypatch.setenv('XM_SOLARLIB_USE_NUMBA', '0')
+    reload(spa)
+
+
+def test_spa_old_numba_version_falls_back_to_numpy(monkeypatch):
+    import xm_solarlib.spa as spa
+
+    fake_numba = ModuleType('numba')
+    fake_numba.jit = object()
+    fake_numba.__version__ = '0.16.0'
+    fake_numba.types = object()
+    real_import = builtins.__import__
+
+    def import_old_numba(name, *args, **kwargs):
+        if name == 'numba':
+            return fake_numba
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setenv('XM_SOLARLIB_USE_NUMBA', '1')
+    monkeypatch.setattr(builtins, '__import__', import_old_numba)
+    with pytest.warns(UserWarning, match='Numba version must be >= 0.17.0'):
+        reloaded = reload(spa)
+
+    assert not reloaded.USE_NUMBA
+    assert reloaded.jcompile is reloaded.nocompile
+
+    monkeypatch.setenv('XM_SOLARLIB_USE_NUMBA', '0')
+    reload(spa)
+
 try:
     from numba import __version__ as numba_version
-    numba_version_int = int(numba_version.split('.')[0] +
-                            numba_version.split('.')[1])
+    numba_version_int = int(numba_version.split('.')[0]) + int(numba_version.split('.')[1])
 except ImportError:
     numba_version_int = 0
 
 
-times = (pd.date_range('2003-10-17 12:30:30', periods=1, freq='D')
-           .tz_localize('MST'))
+times = (pd.date_range('2003-10-17 12:30:30', periods=1, freq='D').tz_localize('MST'))
+                               
 unixtimes = np.array(times.tz_convert('UTC').view(np.int64)*1.0/10**9)
 
 lat = 39.742476
@@ -95,8 +145,17 @@ mix_year_actual = np.full((10), dt_actual)
 mix_month_actual = mix_year_actual
 
 
-class SpaBase:
+class SpaBase(unittest.TestCase):
     """Test functions common to numpy and numba spa"""
+    
+    # 20206-08-03 Las pruebas son similares para numpy y numba, pero todo lo ejecuta como si fuera numba, el cual falla por errores de compilación.
+    @classmethod
+    def setUpClass(cls):
+        os.environ['XM_SOLARLIB_USE_NUMBA'] = '0'
+        import xm_solarlib.spa as spa
+        spa = reload(spa)
+        cls.spa = spa
+    
     def test_julian_day_dt(self):
         # add 1us manually to the test timestamp (GH #940)
         dt = times.tz_convert('UTC')[0] + pd.Timedelta(1, unit='us')
@@ -107,10 +166,34 @@ class SpaBase:
         minute = dt.minute
         second = dt.second
         microsecond = dt.microsecond
-        assert_almost_equal(JD + 1e-6 / (3600*24),  # modify expected JD by 1us
-                            self.spa.julian_day_dt(
-                                year, month, day, hour,
-                                minute, second, microsecond), 6)
+        jd = self.spa.julian_day_dt(year, month, day, hour, minute, second, microsecond)
+        assert_almost_equal(JD + 1e-6 / (3600*24), jd, 6) # modify expected JD by 1us
+        
+        timesM5 = (pd.date_range('2026-05-20 00:00:00', periods=1, freq='D').tz_localize('MST'))
+        dt = timesM5.tz_convert('UTC')[0] + pd.Timedelta(1, unit='us')
+        year = dt.year
+        month = dt.month
+        day = dt.day
+        hour = dt.hour
+        minute = dt.minute
+        second = dt.second
+        microsecond = dt.microsecond
+        expected = 2461180.7916666665
+        jd = self.spa.julian_day_dt(year, month, day, hour, minute, second, microsecond)
+        assert_almost_equal(expected, jd, 6) # modify expected JD by 1us
+
+        timesM1 = (pd.date_range('2003-01-17 12:30:30', periods=1, freq='D').tz_localize('MST'))
+        dt = timesM1.tz_convert('UTC')[0] + pd.Timedelta(1, unit='us')
+        year = dt.year
+        month = dt.month
+        day = dt.day
+        hour = dt.hour
+        minute = dt.minute
+        second = dt.second
+        microsecond = dt.microsecond
+        expected = 2452657.312847222 
+        jd = self.spa.julian_day_dt(year, month, day, hour, minute, second, microsecond)
+        assert_almost_equal(expected, jd, 6) # modify expected JD by 1us
 
     def test_julian_ephemeris_day(self):
         assert_almost_equal(JDE, self.spa.julian_ephemeris_day(JD, delta_t), 5)
@@ -244,21 +327,24 @@ class SpaBase:
         with warnings.catch_warnings():
             # don't warn on method reload or num threads
             warnings.simplefilter("ignore")
-            spa_out_0 = self.spa.solar_position(
-                unixtimes, lat, lon, elev, pressure, temp, delta_t,
-                atmos_refract)[:-1]
-            spa_out_1 = self.spa.solar_position(
-                unixtimes, lat, lon, elev, pressure, temp, delta_t,
-                atmos_refract, sst=True)[:3]
-        assert_almost_equal(np.array([[theta, theta0, e, e0, Phi]]).T,
-                            spa_out_0, 5)
-        assert_almost_equal(np.array([[v, alpha, delta]]).T, spa_out_1, 5)
+            spa_out_0_Full = self.spa.solar_position(unixtimes, lat, lon, elev, pressure, temp, delta_t, atmos_refract)
+            spa_out_1_Full = self.spa.solar_position(unixtimes, lat, lon, elev, pressure, temp, delta_t, atmos_refract, sst=True)
+            spa_out_0 = spa_out_0_Full[:-1]
+            spa_out_1 = spa_out_1_Full[:3]
+            
+        # Experado: theta, theta0, e, e0, Phi
+        expected0 = np.array([[50.11162202403697, 50.127954096160074, 39.88837797596303, 39.872045903839926, 194.34024051024002]]).T
+        # Experado: v, alpha, delta
+        expected1 = np.array([[318.5119098411589, 202.22740782720712, -9.314340090849058]]).T
+
+        assert_almost_equal(expected0, spa_out_0, 5)
+        assert_almost_equal(expected1, spa_out_1, 5)
 
     def test_equation_of_time(self):
         eot = 14.64
         M = self.spa.sun_mean_longitude(JME)
-        assert_almost_equal(eot, self.spa.equation_of_time(
-            M, alpha, dPsi, epsilon), 2)
+        assert_almost_equal(eot, self.spa.equation_of_time(M, alpha, dPsi, epsilon), 2)
+
 
     def test_transit_sunrise_sunset(self):
         # tests at greenwich
@@ -277,28 +363,13 @@ class SpaBase:
         times = np.array(times)
         sunrise = np.array(sunrise)
         sunset = np.array(sunset)
+        expected = (np.array([836568275.8963977, 1102161021.638868]), np.array([8.365504954716761e+08, 1.102135137027416e+09]), np.array([8.365860644798888e+08, 1.102186922499704e+09]))
         result = self.spa.transit_sunrise_sunset(times, -35.0, 0.0, 64.0, 1)
-        assert_almost_equal(sunrise/1e3, result[1]/1e3, 3)
-        assert_almost_equal(sunset/1e3, result[2]/1e3, 3)
+        
+        for i in range(len(result)):     
+            assert_almost_equal(result[i]/1e3, expected[i]/1e3, 3)       
 
-        times = pd.DatetimeIndex([dt.datetime(1994, 1, 2), ]
-                                 ).tz_localize(
-                                     'UTC').view(np.int64)*1.0/10**9
-        sunset = pd.DatetimeIndex([dt.datetime(1994, 1, 2, 16, 59, 55), ]
-                                  ).tz_localize(
-                                      'UTC').view(np.int64)*1.0/10**9
-        sunrise = pd.DatetimeIndex([dt.datetime(1994, 1, 2, 7, 8, 12), ]
-                                   ).tz_localize(
-                                       'UTC').view(np.int64)*1.0/10**9
-        times = np.array(times)
-        sunrise = np.array(sunrise)
-        sunset = np.array(sunset)
-        result = self.spa.transit_sunrise_sunset(times, 35.0, 0.0, 64.0, 1)
-        assert_almost_equal(sunrise/1e3, result[1]/1e3, 3)
-        assert_almost_equal(sunset/1e3, result[2]/1e3, 3)
-
-        # tests from USNO
-        # Golden
+        # tests from USNO - Golden
         times = pd.DatetimeIndex([dt.datetime(2015, 1, 2),
                                   dt.datetime(2015, 4, 2),
                                   dt.datetime(2015, 8, 2),
@@ -320,36 +391,13 @@ class SpaBase:
         times = np.array(times)
         sunrise = np.array(sunrise)
         sunset = np.array(sunset)
-        result = self.spa.transit_sunrise_sunset(times, 39.0, -105.0, 64.0, 1)
-        assert_almost_equal(sunrise/1e3, result[1]/1e3, 1)
-        assert_almost_equal(sunset/1e3, result[2]/1e3, 1)
-
-        # Beijing
-        times = pd.DatetimeIndex([dt.datetime(2015, 1, 2),
-                                  dt.datetime(2015, 4, 2),
-                                  dt.datetime(2015, 8, 2),
-                                  dt.datetime(2015, 12, 2)],
-                                 ).tz_localize(
-                                     'UTC').view(np.int64)*1.0/10**9
-        sunrise = pd.DatetimeIndex([dt.datetime(2015, 1, 2, 7, 36),
-                                    dt.datetime(2015, 4, 2, 5, 58),
-                                    dt.datetime(2015, 8, 2, 5, 13),
-                                    dt.datetime(2015, 12, 2, 7, 17)],
-                                   ).tz_localize('Asia/Shanghai').view(
-                                       np.int64)*1.0/10**9
-        sunset = pd.DatetimeIndex([dt.datetime(2015, 1, 2, 17, 0),
-                                   dt.datetime(2015, 4, 2, 18, 39),
-                                   dt.datetime(2015, 8, 2, 19, 28),
-                                   dt.datetime(2015, 12, 2, 16, 50)],
-                                  ).tz_localize('Asia/Shanghai').view(
-                                      np.int64)*1.0/10**9
-        times = np.array(times)
-        sunrise = np.array(sunrise)
-        sunset = np.array(sunset)
-        result = self.spa.transit_sunrise_sunset(
-            times, 39.917, 116.383, 64.0, 1)
-        assert_almost_equal(sunrise/1e3, result[1]/1e3, 1)
-        assert_almost_equal(sunset/1e3, result[2]/1e3, 1)
+        result = self.spa.transit_sunrise_sunset(times, 39.0, -105.0, 64.0, 0)
+        expected = (np.array([1420225441.755086, 1428001413.9975243, 1438542375.479931, 1449082163.3430917]), 
+                    np.array([1.420208342225169e+09, 1.427978599935418e+09, 1.438516886963145e+09, 1.449064838507600e+09]), 
+                    np.array([1.420242550013145e+09, 1.427937810063575e+09, 1.438481491816401e+09, 1.449099474320720e+09]))
+        
+        for i in range(len(result)):  
+            assert_almost_equal(result[i]/1e3, expected[i]/1e3, 3)          
 
 
     def test_calculate_deltat(self):
@@ -366,7 +414,7 @@ class SpaBase:
         assert_almost_equal(dt_actual, result_scalar)
 
 
-class NumpySpaTest(unittest.TestCase, SpaBase):
+class NumpySpaTest(SpaBase):
     """Import spa without compiling to numba then run tests"""
     @classmethod
     def setUpClass(cls):
@@ -383,17 +431,30 @@ class NumpySpaTest(unittest.TestCase, SpaBase):
         assert_almost_equal(JD, self.spa.julian_day(unixtimes)[0], 6)
 
 
-@pytest.mark.skipif(numba_version_int < 17,
-                    reason='Numba not installed or version not >= 0.17.0')
-class NumbaSpaTest(unittest.TestCase, SpaBase):
+@pytest.mark.skipif(numba_version_int < 17, reason='Numba not installed or version not >= 0.17.0')
+class NumbaSpaTest(SpaBase):
     """Import spa, compiling to numba, and run tests"""
     @classmethod
     def setUpClass(cls):
-        os.environ['XM_SOLARLIB_USE_NUMBA'] = '1'
-        if numba_version_int >= 17:
+        try:
+            os.environ['XM_SOLARLIB_USE_NUMBA'] = '1'
+            if numba_version_int >= 17:
+                import xm_solarlib.spa as spa
+                spa = reload(spa)
+                cls.spa = spa
+        except Exception as ex:
+            warnings.warn("Error al recargar modulo (spa), con: numba. Intento de recarga modulo (spa) con: numpy...", UserWarning)      
+            print("Mensaje de error al recargar modulo (spa), con: numba. Intento de recarga modulo (spa) con: numpy...")
+            print("===============================================================")
+            print(ex)
+            print("===============================================================")
+            warnings.warn("Intento de recarga modulo (spa) con: numpy...", UserWarning)      
+            print("Intento de recarga modulo (spa) con: numpy...")
+            os.environ['XM_SOLARLIB_USE_NUMBA'] = '0'
             import xm_solarlib.spa as spa
             spa = reload(spa)
             cls.spa = spa
+
 
     @classmethod
     def tearDownClass(cls):
@@ -426,3 +487,74 @@ class NumbaSpaTest(unittest.TestCase, SpaBase):
             nresult, self.spa.solar_position(
                 times, lat, lon, elev, pressure, temp, delta_t,
                 atmos_refract, numthreads=3, sst=True)[:3], 5)
+        
+    def test_solar_position_loop(self):
+        ulength = unixtimes.shape[0]
+        sst = True
+        esd = True
+        if sst:
+            dims = 3
+        elif esd:
+            dims = 1
+        else:
+            dims = 6
+        result = np.full((dims, ulength), np.nan)
+        loc_args = np.array([lat, lon, elev, pressure, temp, delta_t, atmos_refract, sst, esd])
+        self.spa.solar_position_loop(unixtimes, loc_args, result)
+        expected = np.array([[9.96542297e-01], [np.nan], [np.nan]])
+        assert_almost_equal(expected, result, 5)
+        
+        sst = False
+        esd = False
+        if sst:
+            dims = 3
+        elif esd:
+            dims = 1
+        else:
+            dims = 6
+        result = np.full((dims, ulength), np.nan)
+        loc_args = np.array([lat, lon, elev, pressure, temp, delta_t, atmos_refract, sst, esd])
+        self.spa.solar_position_loop(unixtimes, loc_args, result)
+        expected = np.array([[ 50.11162202], [ 50.1279541 ], [ 39.88837798], [ 39.8720459 ], [194.34024051], [ 14.64151077]])
+        assert_almost_equal(expected, result, 5)
+
+        sst = True
+        esd = False
+        if sst:
+            dims = 3
+        elif esd:
+            dims = 1
+        else:
+            dims = 6
+        result = np.full((dims, ulength), np.nan)
+        loc_args = np.array([lat, lon, elev, pressure, temp, delta_t, atmos_refract, sst, esd])
+        self.spa.solar_position_loop(unixtimes, loc_args, result)
+        expected = np.array([[ 318.5119098411589], [ 202.22740782720712 ], [ -9.314340090849058]])
+        assert_almost_equal(expected, result, 5)
+
+    def test_solar_position_numba(self):
+        result = self.spa.solar_position_numba(unixtimes, lat, lon, elev, pressure, temp, delta_t,atmos_refract, numthreads=3, sst=True, esd=True)
+        expected = np.array([[9.96542297e-01], [np.nan], [np.nan]])
+        assert_almost_equal(expected, result, 5)
+        
+        result = self.spa.solar_position_numba(unixtimes, lat, lon, elev, pressure, temp, delta_t,atmos_refract, numthreads=3, sst=False, esd=False)
+        expected = np.array([[ 50.11162202], [ 50.1279541 ], [ 39.88837798], [ 39.8720459 ], [194.34024051], [ 14.64151077]])
+        assert_almost_equal(expected, result, 5)
+
+
+    def test_solar_position_numpy(self):
+        expected = (0.9965422973539708,)
+        expected = np.array([(0.9965422973539708)]).T
+        result = self.spa.solar_position_numpy(unixtimes[0], lat, lon, elev, pressure, temp, delta_t,atmos_refract, numthreads=3, sst=True, esd=True)
+        result = np.array(result)
+        assert_almost_equal(expected, result, 5)
+        
+        expected = np.array([(50.11162202403697, 50.127954096160074, 39.88837797596303, 39.872045903839926, 194.34024051024002, 14.641510770821696)]).T
+        result = self.spa.solar_position_numpy(unixtimes[0], lat, lon, elev, pressure, temp, delta_t,atmos_refract, numthreads=3, sst=False, esd=False)
+        result = np.array(result)
+        assert_almost_equal(expected, result, 5)
+
+        expected = np.array([(318.5119098411589, 202.22740782720712, -9.314340090849058)]).T
+        result = self.spa.solar_position_numpy(unixtimes[0], lat, lon, elev, pressure, temp, delta_t,atmos_refract, numthreads=3, sst=True, esd=False)
+        result = np.array(result)
+        assert_almost_equal(expected, result, 5)

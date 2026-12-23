@@ -70,9 +70,7 @@ def get_extra_radiation(datetime_or_doy, solar_constant=1366.1,
     .. [5] ASCE, 2005. La Ecuación de Referencia Estándar de Evapotranspiración de la ASCE, Instituto de Recursos Hídricos y Ambientales de la Sociedad Americana de Ingenieros Civiles, Ed. R. G. Allen et al.
     """
 
-    to_doy, to_datetimeindex, to_output = _handle_extra_radiation_types(
-        datetime_or_doy, epoch_year
-    )
+    to_doy, _, to_output = _handle_extra_radiation_types(datetime_or_doy, epoch_year)
 
 
     B = solarposition._calculate_simple_day_angle(to_doy(datetime_or_doy))
@@ -97,7 +95,7 @@ def _handle_extra_radiation_types(datetime_or_doy, epoch_year):
         to_doy = tools._pandas_to_doy  # won't be evaluated unless necessary
 
         def to_datetimeindex(x):
-            return x  # noqa: E306
+            return x
 
         to_output = partial(pd.Series, index=datetime_or_doy)
     elif isinstance(datetime_or_doy, pd.Timestamp):
@@ -111,14 +109,14 @@ def _handle_extra_radiation_types(datetime_or_doy, epoch_year):
     elif np.isscalar(datetime_or_doy):  # enteros y flotantes de varios tipos
 
         def to_doy(x):
-            return x  # noqa: E306
+            return x
 
         to_datetimeindex = partial(tools._doy_to_datetimeindex, epoch_year=epoch_year)
         to_output = tools._scalar_out
     else:  # assume that we have an array-like object of doy
 
         def to_doy(x):
-            return x  # noqa: E306
+            return x
 
         to_datetimeindex = partial(tools._doy_to_datetimeindex, epoch_year=epoch_year)
         to_output = tools._array_out

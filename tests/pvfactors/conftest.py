@@ -1,5 +1,8 @@
 """Contains the pytest fixtures for running tests"""
 
+import matplotlib
+matplotlib.use('Agg')  # backend sin interfaz gráfica, requerido para pruebas headless
+
 from  xm_solarlib.pvfactors.geometry.base import ShadeCollection, PVSegment, PVSurface
 from  xm_solarlib.pvfactors.geometry.pvrow import PVRowSide
 from  xm_solarlib.pvfactors.geometry.pvarray import OrderedPVArray

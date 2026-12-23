@@ -148,7 +148,9 @@ def _generate_deprecation_message(
         removal = "in {}".format(removal)
 
     # Building the main deprecation message
-    if not message:
+    if message:
+        deprecation_message = message
+    else:
         deprecation_message = "The %(name)s %(obj_type)s"
         if pending:
             deprecation_message += " will be deprecated in a future version"
@@ -164,9 +166,9 @@ def _generate_deprecation_message(
         deprecation_message += " %(addendum)s"
 
     # Formatting the final message
-    return deprecation_message % dict(
-        name=name, obj_type=obj_type, since=since, removal=removal,
-        alternative=alternative, addendum=addendum, projectName=_projectName)
+    return deprecation_message % {'name': name, 'obj_type': obj_type, 'since': since, 'removal': removal,
+        'alternative': alternative, 'addendum': addendum, 'projectName': _projectName}
+
 
 
 

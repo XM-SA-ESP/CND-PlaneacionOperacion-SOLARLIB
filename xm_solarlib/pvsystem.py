@@ -10,7 +10,7 @@ import pandas as pd
 import functools
 import itertools
 from dataclasses import dataclass
-from typing import Optional, Union
+from typing import Optional
 from abc import ABC, abstractmethod
 from scipy import constants
 from xm_solarlib import ( iam, atmosphere, irradiance, inverter, spectrum, singlediode as _singlediode, temperature)
@@ -1083,7 +1083,12 @@ class Array:
 
         # not needed for all models, but this is easier
         if dni_extra is None:
-            dni_extra = irradiance.get_extra_radiation(solar_zenith.index)
+            if (hasattr(solar_zenith, 'index') and isinstance(solar_zenith.index, pd.DatetimeIndex)):
+                # calculate extraterrestrial irradiance
+                dni_extra = irradiance.get_extra_radiation(solar_zenith.index)
+            else:
+                # use the solar constant
+                dni_extra = 1367.0
 
         if airmass is None:
             airmass = atmosphere.get_relative_airmass(solar_zenith)
@@ -1193,7 +1198,7 @@ class Array:
                                      self.temperature_model_parameters)
         elif model == 'pvsyst':
             func = temperature.pvsyst_cell
-            required = tuple()
+            required = ()
             optional = {
                 **_build_kwargs(['module_efficiency', 'alpha_absorption'],
                                 self.module_parameters),
@@ -1202,7 +1207,7 @@ class Array:
             }
         elif model == 'faiman':
             func = temperature.faiman
-            required = tuple()
+            required = ()
             optional = _build_kwargs(['u0', 'u1'],
                                      self.temperature_model_parameters)
         elif model == 'fuentes':
@@ -1260,20 +1265,17 @@ class Array:
 
         """
         # get relevent Vmp and Imp parameters from CEC parameters
-        if all([elem in self.module_parameters
-                for elem in ['V_mp_ref', 'I_mp_ref']]):
+        if all(elem in self.module_parameters for elem in ['V_mp_ref', 'I_mp_ref']):
             vmp_ref = self.module_parameters['V_mp_ref']
             imp_ref = self.module_parameters['I_mp_ref']
 
         # get relevant Vmp and Imp parameters from SAPM parameters
-        elif all([elem in self.module_parameters
-                  for elem in ['Vmpo', 'Impo']]):
+        elif all(elem in self.module_parameters for elem in ['Vmpo', 'Impo']):
             vmp_ref = self.module_parameters['Vmpo']
             imp_ref = self.module_parameters['Impo']
 
         # get relevant Vmp and Imp parameters if they are PVsyst-like
-        elif all([elem in self.module_parameters
-                  for elem in ['Vmpp', 'Impp']]):
+        elif all(elem in self.module_parameters for elem in ['Vmpp', 'Impp']):
             vmp_ref = self.module_parameters['Vmpp']
             imp_ref = self.module_parameters['Impp']
 
@@ -1483,7 +1485,7 @@ def singlediode(photocurrent, saturation_current, resistance_series,
     columns = ('i_sc', 'v_oc', 'i_mp', 'v_mp', 'p_mp', 'i_x', 'i_xx')
 
     if all(map(np.isscalar, args)) or ivcurve_pnts:
-        out = {c: p for c, p in zip(columns, points)}
+        out = dict(zip(columns, points))
 
         if ivcurve_pnts:
             out.update(i=ivcurve_i, v=ivcurve_v)
@@ -1770,7 +1772,7 @@ class SingleAxisTrackerMount(AbstractMount):
     """
     axis_tilt: float = 0.0
     axis_azimuth: float = 0.0
-    max_angle: Union[float, tuple] = 90.0
+    max_angle: float | tuple = 90.0
     backtrack: bool = True
     gcr: float = 2.0/7.0
     cross_axis_tilt: float = 0.0
@@ -2568,7 +2570,7 @@ def pvwatts_dc(g_poa_effective, temp_cell, pdc0, gamma_pdc, temp_ref=25.):
     .. [1] A. P. Dobos, "Manual de PVWatts Versión 5"
            http://pvwatts.nrel.gov/downloads/pvwattsv5.pdf
            (2014).
-    """  # noqa: E501
+    """
 
     pdc = (g_poa_effective * 0.001 * pdc0 *
            (1 + gamma_pdc * (temp_cell - temp_ref)))

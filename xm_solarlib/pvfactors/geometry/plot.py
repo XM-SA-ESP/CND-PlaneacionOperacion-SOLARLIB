@@ -15,7 +15,7 @@ def plot_coords(ax, ob):
         x, y = ob.xy
         ax.plot(x, y, 'o', color='#999999', zorder=1)
     except NotImplementedError:
-        for line in ob:
+        for line in ob.geoms:
             x, y = line.xy
             ax.plot(x, y, 'o', color='#999999', zorder=1)
 
@@ -32,10 +32,12 @@ def plot_bounds(ax, ob):
 
      """
     # Check if shadow reduces to one point (for very specific sun alignment)
-    if len(ob.boundary) == 0:
+    boundary = ob.boundary
+    if boundary.is_empty:
         x, y = ob.coords[0]
     else:
-        x, y = zip(*list((p.x, p.y) for p in ob.boundary))
+        points = boundary.geoms if hasattr(boundary, 'geoms') else [boundary]
+        x, y = zip(*[(p.x, p.y) for p in points])
     ax.plot(x, y, 'o', color='#000000', zorder=1)
 
 
@@ -57,7 +59,7 @@ def plot_line(ax, ob, line_color):
         ax.plot(x, y, color=line_color, alpha=0.7,
                 linewidth=3, solid_capstyle='round', zorder=2)
     except NotImplementedError:
-        for line in ob:
+        for line in ob.geoms:
             x, y = line.xy
             ax.plot(x, y, color=line_color,
                     alpha=0.7, linewidth=3, solid_capstyle='round', zorder=2)

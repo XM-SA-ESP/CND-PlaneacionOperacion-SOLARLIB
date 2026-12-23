@@ -696,8 +696,8 @@ class TsGround(object):
         logging.debug(f"get_ground_diffuse called with surface_type: {list_shadow_surfaces}")
         # first surface but definitely not last either
         if surface_to_merge is not None:
-            coords = [surface_to_merge.boundary[0],
-                    surface.boundary[1]]
+            coords = [surface_to_merge.boundary.geoms[0],
+                    surface.boundary.geoms[1]]
             return PVSurface(coords, shaded=True,
                         param_names=self.param_names,
                         params=surface.params,
@@ -721,7 +721,7 @@ class TsGround(object):
                 # last surface, could also be first
                 if i_surf == 0 and surface_to_merge is not None:
                     surface = PVSurface(
-                        [surface_to_merge.boundary[0], surface.boundary[1]], shaded=True,
+                        [surface_to_merge.boundary.geoms[0], surface.boundary.geoms[1]], shaded=True,
                         param_names=self.param_names, params=surface.params, index=surface.index)
                 if i_el == n_shadow_elements - 1:
                     # last surface of last shadow element

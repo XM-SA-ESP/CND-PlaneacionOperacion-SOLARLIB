@@ -3,9 +3,9 @@ Collection of functions used in xm_solarlib_python
 """
 
 import datetime as dt
+from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
-import pytz
 import warnings
 
 
@@ -42,24 +42,6 @@ def sind(angle):
         Seno del ángulo
     """
     res = np.sin(np.radians(angle))
-    return res
-
-
-def tand(angle):
-    """
-    Trigonometric tangent with angle input in degrees.
-
-    Parámetros
-    ----------
-    angle : float
-        Ángulo en grados
-
-    Retorna
-    -------
-    result : float
-        Tan of the angle
-    """
-    res = np.tan(np.radians(angle))
     return res
 
 
@@ -151,8 +133,20 @@ def localize_to_utc(time, location):
     """
     if isinstance(time, dt.datetime):
         if time.tzinfo is None:
-            time = pytz.timezone(location.tz).localize(time)
-        time_utc = time.astimezone(pytz.utc)
+            local_timezone = ZoneInfo(location.tz)
+            earlier = time.replace(tzinfo=local_timezone, fold=0)
+            later = time.replace(tzinfo=local_timezone, fold=1)
+            if earlier.utcoffset() != later.utcoffset():
+                earlier_valid = (
+                    earlier.astimezone(dt.timezone.utc)
+                    .astimezone(local_timezone).replace(tzinfo=None) == time)
+                later_valid = (
+                    later.astimezone(dt.timezone.utc)
+                    .astimezone(local_timezone).replace(tzinfo=None) == time)
+                time = later if earlier_valid and later_valid else earlier
+            else:
+                time = earlier
+        time_utc = time.astimezone(dt.timezone.utc)
     else:
         try:
             time_utc = time.tz_convert('UTC')
@@ -178,11 +172,11 @@ def datetime_to_djd(time):
     """
 
     if time.tzinfo is None:
-        time_utc = pytz.utc.localize(time)
+        time_utc = time.replace(tzinfo=dt.timezone.utc)
     else:
-        time_utc = time.astimezone(pytz.utc)
+        time_utc = time.astimezone(dt.timezone.utc)
 
-    djd_start = pytz.utc.localize(dt.datetime(1899, 12, 31, 12))
+    djd_start = dt.datetime(1899, 12, 31, 12, tzinfo=dt.timezone.utc)
     djd = (time_utc - djd_start).total_seconds() * 1.0/(60 * 60 * 24)
 
     return djd
@@ -205,10 +199,10 @@ def djd_to_datetime(djd, tz='UTC'):
        El datetime resultante localizado en tz
     """
 
-    djd_start = pytz.utc.localize(dt.datetime(1899, 12, 31, 12))
+    djd_start = dt.datetime(1899, 12, 31, 12, tzinfo=dt.timezone.utc)
 
     utc_time = djd_start + dt.timedelta(days=djd)
-    return utc_time.astimezone(pytz.timezone(tz))
+    return utc_time.astimezone(ZoneInfo(tz))
 
 
 def _pandas_to_doy(pd_object):

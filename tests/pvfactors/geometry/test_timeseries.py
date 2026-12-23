@@ -1,10 +1,9 @@
 import os
-from  xm_solarlib.pvfactors.geometry.timeseries import TsPointCoords, TsLineCoords
-from  xm_solarlib.pvfactors.geometry.pvrow import TsPVRow
-from  xm_solarlib.pvfactors.geometry.pvground import TsGround, TsGroundElement
 import pandas as pd
 import numpy as np
-from  xm_solarlib.pvfactors.geometry.pvrow import PVRow
+from  xm_solarlib.pvfactors.geometry.timeseries import TsPointCoords, TsLineCoords
+from  xm_solarlib.pvfactors.geometry.pvrow import TsPVRow, PVRow
+from  xm_solarlib.pvfactors.geometry.pvground import TsGround, TsGroundElement
 from  xm_solarlib.pvfactors.config import MIN_X_GROUND, MAX_X_GROUND
 
 
@@ -67,15 +66,15 @@ def test_plot_ts_pvrow():
             df_inputs.shaded_length_back)
 
         # Plot it at ts 0
-        f, ax = plt.subplots()
+        _, ax = plt.subplots()
         ts_pvrow.plot_at_idx(0, ax)
 
         # Plot it at ts 1
-        f, ax = plt.subplots()
+        _, ax = plt.subplots()
         ts_pvrow.plot_at_idx(1, ax)
 
         # Plot it at ts 2: flat case
-        f, ax = plt.subplots()
+        _, ax = plt.subplots()
         ts_pvrow.plot_at_idx(2, ax)
 
 

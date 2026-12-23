@@ -5,8 +5,8 @@ from xm_solarlib.pvfactors.config import COLOR_DIC, PLOT_FONTSIZE, DEFAULT_NORMA
       MAX_X_GROUND, DISTANCE_TOLERANCE
 from xm_solarlib.pvfactors.geometry.utils import check_collinear, difference, is_collinear, contains, are_2d_vecs_collinear
 from xm_solarlib.pvfactors.geometry.plot import plot_coords, plot_bounds, plot_line
+from xm_solarlib.pvfactors.geometry._shapely_compat import ShapelyGeometryProxy, unwrap_geometry
 from shapely.geometry import GeometryCollection, LineString
-from shapely.geometry.collection import geos_geometrycollection_from_py
 from shapely.ops import linemerge
 
 
@@ -34,7 +34,7 @@ def _check_uniform_shading(list_elements):
                 raise ValueError(msg)
 
 
-class BaseSide(GeometryCollection):
+class BaseSide(ShapelyGeometryProxy):
     """Un lado representa una colección fija de objetos de segmentos fotovoltaicos que deben
      todos serán colineales, con el mismo vector normal"""
 
@@ -50,7 +50,16 @@ class BaseSide(GeometryCollection):
         check_collinear(list_segments)
         self.list_segments = tuple(list_segments)
         self._all_surfaces = None
-        super(BaseSide, self).__init__(list_segments)
+
+    @property
+    def _geom(self):
+        """Geometría de Shapely combinada de los segmentos del lado.
+
+        Se recalcula en cada acceso porque los segmentos son mutables
+        (cambian de sombreado), lo que refleja siempre su estado actual.
+        """
+        return GeometryCollection(
+            [unwrap_geometry(seg) for seg in self.list_segments])
 
     @classmethod
     def from_linestring_coords(cls, coords, shaded=False, normal_vector=None,
@@ -242,8 +251,8 @@ class BaseSide(GeometryCollection):
             seg.update_params(new_dict)
 
 
-class BaseSurface(LineString):
-    """Las superficies base serán extensiones de las clases :py:class:`LineString`,
+class BaseSurface(ShapelyGeometryProxy):
+    """Las superficies base componen una geometría :py:class:`LineString`,
      pero agregándole una orientación (vector normal).
      Entonces, dos superficies podrían usar la misma cadena lineal, pero tener direcciones opuestas.
      orientaciones."""
@@ -275,7 +284,7 @@ class BaseSurface(LineString):
          """
 
         param_names = [] if param_names is None else param_names
-        super(BaseSurface, self).__init__(coords)
+        self._geom = LineString(coords)
         if normal_vector is None:
             self.n_vector = self._calculate_n_vector()
         else:
@@ -288,7 +297,7 @@ class BaseSurface(LineString):
     def _calculate_n_vector(self):
         """Calcular el vector normal de la superficie, si la superficie no está vacía"""
         if not self.is_empty:
-            b1, b2 = self.boundary
+            b1, b2 = self.boundary.geoms
             dx = b2.x - b1.x
             dy = b2.y - b1.y
             return np.array([-dy, dx])
@@ -404,7 +413,7 @@ class PVSurface(BaseSurface):
         self.shaded = shaded
 
 
-class ShadeCollection(GeometryCollection):
+class ShadeCollection(ShapelyGeometryProxy):
     """Un grupo de :py:class:`~pvfactors.geometry.base.PVSurface`
      objetos que tienen todos el mismo estado de sombreado. Las superficies fotovoltaicas no son
      necesariamente contiguos o colineales."""
@@ -432,7 +441,7 @@ class ShadeCollection(GeometryCollection):
         self.shaded = self._get_shading(shaded)
         self.is_collinear = is_collinear(list_surfaces)
         self.param_names = param_names
-        super(ShadeCollection, self).__init__(list_surfaces)
+        self.update_geom_collection(list_surfaces)
 
     def _get_shading(self, shaded):
         """Obtenga el sombreado de la superficie de la lista proporcionada de superficies fotovoltaicas.
@@ -495,7 +504,7 @@ class ShadeCollection(GeometryCollection):
          """
         self.list_surfaces.append(pvsurface)
         self.is_collinear = is_collinear(self.list_surfaces)
-        super(ShadeCollection, self).__init__(self.list_surfaces)
+        self.update_geom_collection(self.list_surfaces)
 
     def remove_linestring(self, linestring):
         """Eliminar la cadena lineal de la colección de sombras.
@@ -510,11 +519,14 @@ class ShadeCollection(GeometryCollection):
         for surface in self.list_surfaces:
             # Need to use buffer for intersects bc of floating point precision
             # errors in shapely
-            if surface.buffer(DISTANCE_TOLERANCE).intersects(linestring):
+            if surface.buffer(DISTANCE_TOLERANCE).intersects(
+                    unwrap_geometry(linestring)):
                 difference = surface.difference(linestring)
                 # We want to make sure we can iterate on it, as
                 # ``difference`` can be a multi-part geometry or not
-                if not hasattr(difference, '__iter__'):
+                if hasattr(difference, 'geoms'):
+                    difference = list(difference.geoms)
+                else:
                     difference = [difference]
                 for new_geom in difference:
                     if not new_geom.is_empty:
@@ -539,13 +551,15 @@ class ShadeCollection(GeometryCollection):
          list_surfaces: lista de :py:class:`~pvfactors.geometry.base.PVSurface`
              Nueva lista de superficies fotovoltaicas para actualizar la colección de sombras existente
          """
-        self._geom, self._ndim = geos_geometrycollection_from_py(list_surfaces)
+        self._geom = GeometryCollection(
+            [unwrap_geometry(surf) for surf in list_surfaces])
 
     def merge_surfaces(self):
         """Fusiona todas las superficies de la colección de sombras en una contigua
          superficie, incluso si no son contiguos, mediante el uso de límites."""
         if len(self.list_surfaces) > 1:
-            merged_lines = linemerge(self.list_surfaces)
+            merged_lines = linemerge(
+                [unwrap_geometry(surf) for surf in self.list_surfaces])
             minx, miny, maxx, maxy = merged_lines.bounds
             surf_1 = self.list_surfaces[0]
             new_pvsurf = PVSurface(
@@ -567,7 +581,7 @@ class ShadeCollection(GeometryCollection):
         for idx, surface in enumerate(self.list_surfaces):
             if contains(surface, point):
                 # Make sure that not hitting a boundary
-                b1, b2 = surface.boundary
+                b1, b2 = surface.boundary.geoms
                 not_hitting_b1 = b1.distance(point) > DISTANCE_TOLERANCE
                 not_hitting_b2 = b2.distance(point) > DISTANCE_TOLERANCE
                 if not_hitting_b1 and not_hitting_b2:
@@ -920,15 +934,15 @@ class BasePVArray(object):
             ts_surface.index = idx
 
 
-class PVSegment(GeometryCollection):
+class PVSegment(ShapelyGeometryProxy):
     """Un segmento fotovoltaico será una colección de 2 segmentos colineales y contiguos.
-     colecciones de sombra, una sombreada y otra iluminada. Se hereda de
+     colecciones de sombra, una sombreada y otra iluminada. Compone una geometría
      :py:class:`shapely.geometry.GeometryCollection` para que los usuarios aún puedan
      llamar a métodos y propiedades geométricos básicos, por ejemplo, longitud de llamada, etc.
      """
 
-    def __init__(self, illum_collection=ShadeCollection(shaded=False),
-                 shaded_collection=ShadeCollection(shaded=True), index=None):
+    def __init__(self, illum_collection=None,
+                 shaded_collection=None, index=None):
         """Inicializar segmento fotovoltaico.
 
          Parámetros
@@ -944,6 +958,11 @@ class PVSegment(GeometryCollection):
          índice: int, opcional
              Índice del segmento PV (Predeterminado = Ninguno)
          """
+        if illum_collection is None:
+            illum_collection = ShadeCollection(shaded=False)
+        if shaded_collection is None:
+            shaded_collection = ShadeCollection(shaded=True)
+
         assert shaded_collection.shaded, "surface should be shaded"
         assert not illum_collection.shaded, "surface should not be shaded"
         self._check_collinear(illum_collection, shaded_collection)
@@ -951,8 +970,15 @@ class PVSegment(GeometryCollection):
         self._illum_collection = illum_collection
         self.index = index
         self._all_surfaces = None
-        super(PVSegment, self).__init__([self._shaded_collection,
-                                         self._illum_collection])
+
+    @property
+    def _geom(self):
+        """Geometría de Shapely combinada de las colecciones sombreada e
+        iluminada del segmento. Se recalcula en cada acceso porque ambas
+        colecciones son mutables (cambian de sombreado)."""
+        return GeometryCollection([
+            unwrap_geometry(self._shaded_collection),
+            unwrap_geometry(self._illum_collection)])
 
     def _check_collinear(self, illum_collection, shaded_collection):
         """Compruebe que todas las superficies del segmento fotovoltaico sean colineales.
@@ -1017,7 +1043,7 @@ class PVSegment(GeometryCollection):
         # in order for shapely to get the intersection accurately see:
         # https://stackoverflow.com/questions/28028910/how-to-deal-with-rounding-errors-in-shapely
         intersection = (self._illum_collection.buffer(DISTANCE_TOLERANCE)
-                        .intersection(linestring))
+                        .intersection(unwrap_geometry(linestring)))
         if not intersection.is_empty:
             # Split up only if interesects the illuminated collection
             # print(intersection)
@@ -1026,8 +1052,6 @@ class PVSegment(GeometryCollection):
             # print(self._shaded_collection.length)
             self._illum_collection.remove_linestring(intersection)
             # print(self._illum_collection.length)
-            super(PVSegment, self).__init__([self._shaded_collection,
-                                             self._illum_collection])
 
     def cut_at_point(self, point):
         """Corte el segmento PV en el punto si el segmento lo contiene.
@@ -1173,16 +1197,12 @@ class PVSegment(GeometryCollection):
          """
         assert new_collection.shaded, "surface should be shaded"
         self._shaded_collection = new_collection
-        super(PVSegment, self).__init__([self._shaded_collection,
-                                         self._illum_collection])
 
     @shaded_collection.deleter
     def shaded_collection(self):
         """Elimine la colección sombreada de segmentos fotovoltaicos y reemplácela por una vacía.
          """
         self._shaded_collection = ShadeCollection(shaded=True)
-        super(PVSegment, self).__init__([self._shaded_collection,
-                                         self._illum_collection])
 
     @property
     def illum_collection(self):
@@ -1200,16 +1220,12 @@ class PVSegment(GeometryCollection):
          """
         assert not new_collection.shaded, "surface should not be shaded"
         self._illum_collection = new_collection
-        super(PVSegment, self).__init__([self._shaded_collection,
-                                         self._illum_collection])
 
     @illum_collection.deleter
     def illum_collection(self):
         """Eliminar la colección iluminada de segmentos fotovoltaicos y reemplazarlos con vacíos
          uno."""
         self._illum_collection = ShadeCollection(shaded=False)
-        super(PVSegment, self).__init__([self._shaded_collection,
-                                         self._illum_collection])
 
     @property
     def shaded_length(self):

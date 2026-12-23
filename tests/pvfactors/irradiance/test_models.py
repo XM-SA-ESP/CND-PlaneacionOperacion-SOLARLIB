@@ -30,6 +30,23 @@ def params_irr():
     yield pvarray_parameters
 
 
+@pytest.mark.parametrize('method_name', [
+    'fit', 'transform', 'get_full_modeling_vectors'])
+def test_base_model_unimplemented_methods(method_name):
+    model = BaseModel()
+    with pytest.raises(NotImplementedError):
+        getattr(model, method_name)()
+
+
+@pytest.mark.parametrize('property_name', [
+    'gnd_shaded', 'gnd_illum', 'pvrow_shaded', 'pvrow_illum',
+    'sky_luminance'])
+def test_base_model_unimplemented_properties(property_name):
+    model = BaseModel()
+    with pytest.raises(NotImplementedError):
+        getattr(model, property_name)
+
+
 def test_isotropic_model_front(params_irr):
     """Direct shading on front surface"""
 
@@ -683,6 +700,19 @@ def test_hybridperez_horizon_shading_ts():
     expected_pct_shading = np.array(
         [17.163813, 8.667262, 17.163813, 25.317135, 0.])
     np.testing.assert_allclose(expected_pct_shading, horizon_pct_shading)
+
+    front_pct_shading = model._calculate_horizon_shading_pct_ts(
+        pvarray.ts_pvrows, centroid_coords, pvrow_idx, tilted_to_left,
+        is_back_side=False)
+    left_pct_shading = model._calculate_horizon_shading_pct_ts(
+        pvarray.ts_pvrows, centroid_coords, pvrow_idx,
+        np.zeros_like(tilted_to_left, dtype=bool), is_back_side=True)
+    right_pct_shading = model._calculate_horizon_shading_pct_ts(
+        pvarray.ts_pvrows, centroid_coords, pvrow_idx,
+        np.ones_like(tilted_to_left, dtype=bool), is_back_side=True)
+    np.testing.assert_allclose(
+        front_pct_shading,
+        np.where(tilted_to_left, left_pct_shading, right_pct_shading))
 
 
 def test_hybridperez_transform(df_inputs_clearsky_8760):

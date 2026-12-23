@@ -151,11 +151,10 @@ def bishop88(diode_voltage, photocurrent, saturation_current,
     if breakdown_factor > 0:  # se considera polarización inversa
         brk_term = 1 - diode_voltage / breakdown_voltage
         brk_pwr = np.power(brk_term, -breakdown_exp)
-        i_breakdown = breakdown_factor * diode_voltage * g_sh * brk_pwr
     else:
         i_breakdown = 0.
-    i = (photocurrent - saturation_current * np.expm1(v_star)  # noqa: W503
-         - diode_voltage * g_sh - i_recomb - i_breakdown)   # noqa: W503
+        i = (photocurrent - saturation_current * np.expm1(v_star)
+            - diode_voltage * g_sh - i_recomb - i_breakdown)
     v = diode_voltage - i * resistance_series
     retval = (i, v, i*v)
     if gradients:
@@ -169,9 +168,9 @@ def bishop88(diode_voltage, photocurrent, saturation_current,
             brk_fctr = breakdown_factor * g_sh
             grad_i_brk = brk_fctr * (brk_pwr + diode_voltage *
                                      -breakdown_exp * brk_pwr_1)
-            grad2i_brk = (brk_fctr * -breakdown_exp        # noqa: W503
-                          * (2 * brk_pwr_1 + diode_voltage   # noqa: W503
-                             * (-breakdown_exp - 1) * brk_pwr_2))  # noqa: W503
+            grad2i_brk = (brk_fctr * -breakdown_exp
+                          * (2 * brk_pwr_1 + diode_voltage
+                          * (-breakdown_exp - 1) * brk_pwr_2))
         else:
             grad_i_brk = 0.
             grad2i_brk = 0.
@@ -649,7 +648,7 @@ def _lambertw_v_from_i(current, photocurrent, saturation_current,
     idx_p = 0. < gsh
 
     # Determina índices donde 0 = gsh permite una solución explícita del modelo
-    idx_z = 0. == gsh
+    idx_z = np.isclose(gsh, 0.0, rtol=1e-09, atol=1e-09)
 
     # Soluciones explícitas donde gsh=0
     if np.any(idx_z):
@@ -721,13 +720,13 @@ def _lambertw_i_from_v(voltage, photocurrent, saturation_current,
                             resistance_series, conductance_shunt, nnsvth)
 
     # Inicializa la salida I (V podría no ser float64)
-    I = np.full_like(V, np.nan, dtype=np.float64)           # noqa: E741, N806
+    I = np.full_like(V, np.nan, dtype=np.float64)
 
     # Determina índices donde 0 < rs requiere una solución implícita del modelo
     idx_p = 0. < rs
 
     # Determina índices donde 0 = rs permite una solución explícita del modelo
-    idx_z = 0. == rs
+    idx_z = np.isclose(rs, 0.0, rtol=1e-09, atol=1e-09)
 
     # Soluciones explícitas donde rs=0
     if np.any(idx_z):

@@ -6,24 +6,24 @@ def spa_calc(year, month, day, hour, minute, second, time_zone, latitude,
 
     cdef cspa_py.spa_data spa
 
-    spa.year = year
-    spa.month = month
-    spa.day = day
-    spa.hour = hour
-    spa.minute = minute
-    spa.second = second
-    spa.time_zone = time_zone
-    spa.delta_ut1 = delta_ut1
-    spa.delta_t = delta_t
-    spa.longitude = longitude
-    spa.latitude = latitude
-    spa.elevation = elevation
-    spa.pressure = pressure
-    spa.temperature = temperature
-    spa.slope = slope
-    spa.azm_rotation = azm_rotation
-    spa.atmos_refract = atmos_refract
-    spa.function = cspa_py.SPA_ALL
+    spa.dateTime.year = year
+    spa.dateTime.month = month
+    spa.dateTime.day = day
+    spa.dateTime.hour = hour
+    spa.dateTime.minute = minute
+    spa.dateTime.second = second
+    spa.dateTime.time_zone = time_zone
+    spa.dateTime.delta_ut1 = delta_ut1
+    spa.dateTime.delta_t = delta_t
+    spa.localInput.longitude = longitude
+    spa.localInput.latitude = latitude
+    spa.localInput.elevation = elevation
+    spa.localInput.pressure = pressure
+    spa.localInput.temperature = temperature
+    spa.localInput.slope = slope
+    spa.localInput.azm_rotation = azm_rotation
+    spa.localInput.atmos_refract = atmos_refract
+    spa.localInput.function = cspa_py.SPA_ALL
 
     err = cspa_py.spa_calculate(&spa)
 

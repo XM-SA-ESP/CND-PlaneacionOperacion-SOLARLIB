@@ -19,6 +19,18 @@
 }
 END: Cython Metadata */
 
+#include "Python.h"
+#include <math.h>
+#include <stddef.h>
+#include "spa.h"
+#include <string.h>
+#include <structmember.h>
+
+/* AddTraceback */
+#include "compile.h"
+#include "frameobject.h"
+#include "traceback.h"
+
 #ifndef PY_SSIZE_T_CLEAN
 #define PY_SSIZE_T_CLEAN
 #endif /* PY_SSIZE_T_CLEAN */
@@ -32,7 +44,6 @@ END: Cython Metadata */
   #endif
 #endif
 
-#include "Python.h"
 #ifndef Py_PYTHON_H
     #error Python headers needed to compile C extensions, please install development version of Python.
 #elif PY_VERSION_HEX < 0x02070000 || (0x03000000 <= PY_VERSION_HEX && PY_VERSION_HEX < 0x03030000)
@@ -48,7 +59,6 @@ END: Cython Metadata */
 #define __PYX_TYPE_MODULE_PREFIX __PYX_ABI_MODULE_NAME "."
 #define CYTHON_HEX_VERSION 0x030005F0
 #define CYTHON_FUTURE_DIVISION 1
-#include <stddef.h>
 #ifndef offsetof
   #define offsetof(type, member) ( (size_t) & ((type*)0) -> member )
 #endif
@@ -209,54 +219,71 @@ END: Cython Metadata */
   #define CYTHON_COMPILING_IN_LIMITED_API 1
   #define CYTHON_COMPILING_IN_GRAAL 0
   #define CYTHON_COMPILING_IN_NOGIL 0
-  #undef CYTHON_CLINE_IN_TRACEBACK
-  #define CYTHON_CLINE_IN_TRACEBACK 0
-  #undef CYTHON_USE_TYPE_SLOTS
-  #define CYTHON_USE_TYPE_SLOTS 0
-  #undef CYTHON_USE_TYPE_SPECS
-  #define CYTHON_USE_TYPE_SPECS 1
-  #undef CYTHON_USE_PYTYPE_LOOKUP
-  #define CYTHON_USE_PYTYPE_LOOKUP 0
-  #undef CYTHON_USE_ASYNC_SLOTS
-  #define CYTHON_USE_ASYNC_SLOTS 0
-  #undef CYTHON_USE_PYLIST_INTERNALS
-  #define CYTHON_USE_PYLIST_INTERNALS 0
-  #undef CYTHON_USE_UNICODE_INTERNALS
-  #define CYTHON_USE_UNICODE_INTERNALS 0
+  #ifndef CYTHON_CLINE_IN_TRACEBACK
+    #define CYTHON_CLINE_IN_TRACEBACK 0
+  #endif
+  #ifndef CYTHON_USE_TYPE_SLOTS
+    #define CYTHON_USE_TYPE_SLOTS 0
+  #endif
+  #ifndef CYTHON_USE_TYPE_SPECS
+    #define CYTHON_USE_TYPE_SPECS 1
+  #endif
+  #ifndef CYTHON_USE_PYTYPE_LOOKUP
+    #define CYTHON_USE_PYTYPE_LOOKUP 0
+  #endif
+  #ifndef CYTHON_USE_ASYNC_SLOTS
+    #define CYTHON_USE_ASYNC_SLOTS 0
+  #endif
+  #ifndef CYTHON_USE_PYLIST_INTERNALS
+    #define CYTHON_USE_PYLIST_INTERNALS 0
+  #endif
+  #ifndef CYTHON_USE_UNICODE_INTERNALS
+    #define CYTHON_USE_UNICODE_INTERNALS 0
   #ifndef CYTHON_USE_UNICODE_WRITER
     #define CYTHON_USE_UNICODE_WRITER 0
   #endif
-  #undef CYTHON_USE_PYLONG_INTERNALS
-  #define CYTHON_USE_PYLONG_INTERNALS 0
+  #ifndef CYTHON_USE_PYLONG_INTERNALS
+    #define CYTHON_USE_PYLONG_INTERNALS 0
+  #endif
   #ifndef CYTHON_AVOID_BORROWED_REFS
     #define CYTHON_AVOID_BORROWED_REFS 0
   #endif
-  #undef CYTHON_ASSUME_SAFE_MACROS
-  #define CYTHON_ASSUME_SAFE_MACROS 0
-  #undef CYTHON_UNPACK_METHODS
-  #define CYTHON_UNPACK_METHODS 0
-  #undef CYTHON_FAST_THREAD_STATE
-  #define CYTHON_FAST_THREAD_STATE 0
-  #undef CYTHON_FAST_GIL
-  #define CYTHON_FAST_GIL 0
-  #undef CYTHON_METH_FASTCALL
-  #define CYTHON_METH_FASTCALL 0
-  #undef CYTHON_FAST_PYCALL
-  #define CYTHON_FAST_PYCALL 0
+  #ifndef CYTHON_ASSUME_SAFE_MACROS
+    #define CYTHON_ASSUME_SAFE_MACROS 0
+  #endif
+  #ifndef CYTHON_UNPACK_METHODS
+    #define CYTHON_UNPACK_METHODS 0
+  #endif
+  #ifndef CYTHON_FAST_THREAD_STATE
+    #define CYTHON_FAST_THREAD_STATE 0
+  #endif
+  #ifndef CYTHON_FAST_GIL
+    #define CYTHON_FAST_GIL 0
+  #endif
+  #ifndef CYTHON_METH_FASTCALL
+    #define CYTHON_METH_FASTCALL 0
+  #endif
+  #ifndef CYTHON_FAST_PYCALL
+    #define CYTHON_FAST_PYCALL 0
+  #endif
   #ifndef CYTHON_PEP487_INIT_SUBCLASS
     #define CYTHON_PEP487_INIT_SUBCLASS 1
   #endif
-  #undef CYTHON_PEP489_MULTI_PHASE_INIT
-  #define CYTHON_PEP489_MULTI_PHASE_INIT 0
-  #undef CYTHON_USE_MODULE_STATE
-  #define CYTHON_USE_MODULE_STATE 1
+  #ifndef CYTHON_PEP489_MULTI_PHASE_INIT
+    #define CYTHON_PEP489_MULTI_PHASE_INIT 0
+  #endif
+  #ifndef CYTHON_USE_MODULE_STATE
+    #define CYTHON_USE_MODULE_STATE 1
+  #endif
   #ifndef CYTHON_USE_TP_FINALIZE
     #define CYTHON_USE_TP_FINALIZE 0
   #endif
-  #undef CYTHON_USE_DICT_VERSIONS
-  #define CYTHON_USE_DICT_VERSIONS 0
-  #undef CYTHON_USE_EXC_INFO_STACK
-  #define CYTHON_USE_EXC_INFO_STACK 0
+  #ifndef CYTHON_USE_DICT_VERSIONS
+    #define CYTHON_USE_DICT_VERSIONS 0
+  #endif
+  #ifndef CYTHON_USE_EXC_INFO_STACK
+    #define CYTHON_USE_EXC_INFO_STACK 0
+  #endif
   #ifndef CYTHON_UPDATE_DESCRIPTOR_DOC
     #define CYTHON_UPDATE_DESCRIPTOR_DOC 0
   #endif
@@ -269,20 +296,24 @@ END: Cython Metadata */
   #ifndef CYTHON_USE_TYPE_SLOTS
     #define CYTHON_USE_TYPE_SLOTS 1
   #endif
-  #undef CYTHON_USE_PYTYPE_LOOKUP
-  #define CYTHON_USE_PYTYPE_LOOKUP 0
+  #ifndef CYTHON_USE_PYTYPE_LOOKUP
+    #define CYTHON_USE_PYTYPE_LOOKUP 0
+  #endif
   #ifndef CYTHON_USE_ASYNC_SLOTS
     #define CYTHON_USE_ASYNC_SLOTS 1
   #endif
-  #undef CYTHON_USE_PYLIST_INTERNALS
-  #define CYTHON_USE_PYLIST_INTERNALS 0
+  #ifndef CYTHON_USE_PYLIST_INTERNALS
+    #define CYTHON_USE_PYLIST_INTERNALS 0
+  #endif
   #ifndef CYTHON_USE_UNICODE_INTERNALS
     #define CYTHON_USE_UNICODE_INTERNALS 1
   #endif
-  #undef CYTHON_USE_UNICODE_WRITER
-  #define CYTHON_USE_UNICODE_WRITER 0
-  #undef CYTHON_USE_PYLONG_INTERNALS
-  #define CYTHON_USE_PYLONG_INTERNALS 0
+  #ifndef CYTHON_USE_UNICODE_WRITER
+    #define CYTHON_USE_UNICODE_WRITER 0
+  #endif
+  #ifndef CYTHON_USE_PYLONG_INTERNALS
+    #define CYTHON_USE_PYLONG_INTERNALS 0
+  #endif
   #ifndef CYTHON_AVOID_BORROWED_REFS
     #define CYTHON_AVOID_BORROWED_REFS 0
   #endif
@@ -292,20 +323,24 @@ END: Cython Metadata */
   #ifndef CYTHON_UNPACK_METHODS
     #define CYTHON_UNPACK_METHODS 1
   #endif
-  #undef CYTHON_FAST_THREAD_STATE
-  #define CYTHON_FAST_THREAD_STATE 0
-  #undef CYTHON_FAST_PYCALL
-  #define CYTHON_FAST_PYCALL 0
+  #ifndef CYTHON_FAST_THREAD_STATE
+    #define CYTHON_FAST_THREAD_STATE 0
+  #endif
+  #ifndef CYTHON_FAST_PYCALL
+    #define CYTHON_FAST_PYCALL 0
+  #endif
   #ifndef CYTHON_PEP489_MULTI_PHASE_INIT
     #define CYTHON_PEP489_MULTI_PHASE_INIT 1
   #endif
   #ifndef CYTHON_USE_TP_FINALIZE
     #define CYTHON_USE_TP_FINALIZE 1
   #endif
-  #undef CYTHON_USE_DICT_VERSIONS
-  #define CYTHON_USE_DICT_VERSIONS 0
-  #undef CYTHON_USE_EXC_INFO_STACK
-  #define CYTHON_USE_EXC_INFO_STACK 0
+  #ifndef CYTHON_USE_DICT_VERSIONS
+    #define CYTHON_USE_DICT_VERSIONS 0
+  #endif
+  #ifndef CYTHON_USE_EXC_INFO_STACK
+    #define CYTHON_USE_EXC_INFO_STACK 0
+  #endif
 #else
   #define CYTHON_COMPILING_IN_PYPY 0
   #define CYTHON_COMPILING_IN_CPYTHON 1
@@ -337,8 +372,9 @@ END: Cython Metadata */
     #define CYTHON_USE_UNICODE_INTERNALS 1
   #endif
   #if PY_VERSION_HEX < 0x030300F0 || PY_VERSION_HEX >= 0x030B00A2
-    #undef CYTHON_USE_UNICODE_WRITER
-    #define CYTHON_USE_UNICODE_WRITER 0
+    #ifndef CYTHON_USE_UNICODE_WRITER
+      #define CYTHON_USE_UNICODE_WRITER 0
+    #endif
   #elif !defined(CYTHON_USE_UNICODE_WRITER)
     #define CYTHON_USE_UNICODE_WRITER 1
   #endif
@@ -367,8 +403,9 @@ END: Cython Metadata */
     #define CYTHON_PEP487_INIT_SUBCLASS 1
   #endif
   #if PY_VERSION_HEX < 0x03050000
-    #undef CYTHON_PEP489_MULTI_PHASE_INIT
-    #define CYTHON_PEP489_MULTI_PHASE_INIT 0
+    #ifndef CYTHON_PEP489_MULTI_PHASE_INIT
+      #define CYTHON_PEP489_MULTI_PHASE_INIT 0
+    #endif
   #elif !defined(CYTHON_PEP489_MULTI_PHASE_INIT)
     #define CYTHON_PEP489_MULTI_PHASE_INIT 1
   #endif
@@ -376,20 +413,23 @@ END: Cython Metadata */
     #define CYTHON_USE_MODULE_STATE 0
   #endif
   #if PY_VERSION_HEX < 0x030400a1
-    #undef CYTHON_USE_TP_FINALIZE
-    #define CYTHON_USE_TP_FINALIZE 0
+    #ifndef CYTHON_USE_TP_FINALIZE
+      #define CYTHON_USE_TP_FINALIZE 0
+    #endif
   #elif !defined(CYTHON_USE_TP_FINALIZE)
     #define CYTHON_USE_TP_FINALIZE 1
   #endif
   #if PY_VERSION_HEX < 0x030600B1
-    #undef CYTHON_USE_DICT_VERSIONS
-    #define CYTHON_USE_DICT_VERSIONS 0
+    #ifndef CYTHON_USE_DICT_VERSIONS
+      #define CYTHON_USE_DICT_VERSIONS 0
+    #endif
   #elif !defined(CYTHON_USE_DICT_VERSIONS)
     #define CYTHON_USE_DICT_VERSIONS  (PY_VERSION_HEX < 0x030C00A5)
   #endif
   #if PY_VERSION_HEX < 0x030700A3
-    #undef CYTHON_USE_EXC_INFO_STACK
-    #define CYTHON_USE_EXC_INFO_STACK 0
+    #ifndef CYTHON_USE_EXC_INFO_STACK
+      #define CYTHON_USE_EXC_INFO_STACK 0
+    #endif
   #elif !defined(CYTHON_USE_EXC_INFO_STACK)
     #define CYTHON_USE_EXC_INFO_STACK 1
   #endif
@@ -586,13 +626,17 @@ END: Cython Metadata */
                                                     PyObject *fv, PyObject *cell, PyObject* fn,
                                                     PyObject *name, int fline, PyObject *lnos) {
         PyObject *exception_table = NULL;
-        PyObject *types_module=NULL, *code_type=NULL, *result=NULL;
+        PyObject *types_module=NULL;
+        PyObject *code_type=NULL;
+        PyObject *result=NULL;
         #if __PYX_LIMITED_VERSION_HEX < 0x030B0000
         PyObject *version_info; // borrowed
         #endif
         PyObject *py_minor_version = NULL;
         long minor_version = 0;
-        PyObject *type, *value, *traceback;
+        PyObject *type;
+        PyObject *value;
+        PyObject *traceback;
         PyErr_Fetch(&type, &value, &traceback);
         #if __PYX_LIMITED_VERSION_HEX >= 0x030B0000
         minor_version = 11; // we don't yet need to distinguish between versions > 11
@@ -1162,7 +1206,7 @@ static CYTHON_INLINE PyObject * __Pyx_PyDict_GetItemStrWithError(PyObject *dict,
     #define _USE_MATH_DEFINES
   #endif
 #endif
-#include <math.h>
+
 #ifdef NAN
 #define __PYX_NAN() ((float) NAN)
 #else
@@ -1184,8 +1228,9 @@ static CYTHON_INLINE float __PYX_NAN() {
     { __PYX_MARK_ERR_POS(f_index, lineno) goto Ln_error; }
 
 #ifdef CYTHON_EXTERN_C
-    #undef __PYX_EXTERN_C
-    #define __PYX_EXTERN_C CYTHON_EXTERN_C
+    #ifndef __PYX_EXTERN_C
+      #define __PYX_EXTERN_C CYTHON_EXTERN_C
+    #endif
 #elif defined(__PYX_EXTERN_C)
     #ifdef _MSC_VER
     #pragma message ("Please do not define the '__PYX_EXTERN_C' macro externally. Use 'CYTHON_EXTERN_C' instead.")
@@ -1203,7 +1248,6 @@ static CYTHON_INLINE float __PYX_NAN() {
 #define __PYX_HAVE__spa_py
 #define __PYX_HAVE_API__spa_py
 /* Early includes */
-#include "spa.h"
 #ifdef _OPENMP
 #include <omp.h>
 #endif /* _OPENMP */
@@ -1371,7 +1415,6 @@ static CYTHON_INLINE Py_hash_t __Pyx_PyIndex_AsHash_t(PyObject*);
   #endif
 #endif
 #if PY_MAJOR_VERSION < 3 && __PYX_DEFAULT_STRING_ENCODING_IS_ASCII
-#include <string.h>
 static int __Pyx_sys_getdefaultencoding_not_ascii;
 static int __Pyx_init_sys_getdefaultencoding_params(void) {
     PyObject* sys;
@@ -1422,7 +1465,6 @@ bad:
 #else
 #define __Pyx_PyUnicode_FromStringAndSize(c_str, size) PyUnicode_Decode(c_str, size, __PYX_DEFAULT_STRING_ENCODING, NULL)
 #if __PYX_DEFAULT_STRING_ENCODING_IS_DEFAULT
-#include <string.h>
 static char* __PYX_DEFAULT_STRING_ENCODING;
 static int __Pyx_init_sys_getdefaultencoding_params(void) {
     PyObject* sys;
@@ -1456,7 +1498,7 @@ bad:
   #define likely(x)   (x)
   #define unlikely(x) (x)
 #endif /* __GNUC__ */
-static CYTHON_INLINE void __Pyx_pretend_to_initialize(void* ptr) { (void)ptr; }
+static CYTHON_INLINE void __Pyx_pretend_to_initialize(const void* ptr) { (void)ptr; }
 
 #if !CYTHON_USE_MODULE_STATE
 static PyObject *__pyx_m = NULL;
@@ -1570,9 +1612,6 @@ static CYTHON_INLINE PyObject* __Pyx_PyList_FromArray(PyObject *const *src, Py_s
 static CYTHON_INLINE PyObject* __Pyx_PyTuple_FromArray(PyObject *const *src, Py_ssize_t n);
 #endif
 
-/* IncludeStringH.proto */
-#include <string.h>
-
 /* BytesEquals.proto */
 static CYTHON_INLINE int __Pyx_PyBytes_Equals(PyObject* s1, PyObject* s2, int equals);
 
@@ -1640,12 +1679,9 @@ static int __Pyx_ParseOptionalKeywords(PyObject *kwds, PyObject *const *kwvalues
     PyObject *kwds2, PyObject *values[], Py_ssize_t num_pos_args,
     const char* function_name);
 
-/* IncludeStructmemberH.proto */
-#include <structmember.h>
-
 /* FixUpExtensionType.proto */
 #if CYTHON_USE_TYPE_SPECS
-static int __Pyx_fix_up_extension_type_from_spec(PyType_Spec *spec, PyTypeObject *type);
+static int __Pyx_fix_up_extension_type_from_spec(const PyType_Spec *spec, const constPyTypeObject *type);
 #endif
 
 /* FetchSharedCythonModule.proto */
@@ -1655,13 +1691,15 @@ static PyObject *__Pyx_FetchSharedCythonABIModule(void);
 #if !CYTHON_USE_TYPE_SPECS
 static PyTypeObject* __Pyx_FetchCommonType(PyTypeObject* type);
 #else
-static PyTypeObject* __Pyx_FetchCommonTypeFromSpec(PyObject *module, PyType_Spec *spec, PyObject *bases);
+static PyTypeObject* __Pyx_FetchCommonTypeFromSpec(const PyObject *module, PyType_Spec *spec, PyObject *bases);
 #endif
 
 /* PyMethodNew.proto */
 #if CYTHON_COMPILING_IN_LIMITED_API
-static PyObject *__Pyx_PyMethod_New(PyObject *func, PyObject *self, PyObject *typ) {
-    PyObject *typesModule=NULL, *methodType=NULL, *result=NULL;
+static PyObject *__Pyx_PyMethod_New(PyObject *func, PyObject *self, const PyObject *typ) {
+    PyObject *typesModule=NULL;
+    PyObject *methodType=NULL;
+    PyObject *result=NULL;
     CYTHON_UNUSED_VAR(typ);
     if (!self)
         return __Pyx_NewRef(func);
@@ -2012,7 +2050,7 @@ static const char __pyx_k_azimuth_astro[] = "azimuth_astro";
 static const char __pyx_k_asyncio_coroutines[] = "asyncio.coroutines";
 static const char __pyx_k_cline_in_traceback[] = "cline_in_traceback";
 /* #### Code section: decls ### */
-static PyObject *__pyx_pf_6spa_py_spa_calc(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_year, PyObject *__pyx_v_month, PyObject *__pyx_v_day, PyObject *__pyx_v_hour, PyObject *__pyx_v_minute, PyObject *__pyx_v_second, PyObject *__pyx_v_time_zone, PyObject *__pyx_v_latitude, PyObject *__pyx_v_longitude, PyObject *__pyx_v_elevation, PyObject *__pyx_v_pressure, PyObject *__pyx_v_temperature, PyObject *__pyx_v_delta_t, PyObject *__pyx_v_delta_ut1, PyObject *__pyx_v_slope, PyObject *__pyx_v_azm_rotation, PyObject *__pyx_v_atmos_refract); /* proto */
+static PyObject *__pyx_pf_6spa_py_spa_calc(const CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_year, PyObject *__pyx_v_month, PyObject *__pyx_v_day, PyObject *__pyx_v_hour, PyObject *__pyx_v_minute, PyObject *__pyx_v_second, PyObject *__pyx_v_time_zone, PyObject *__pyx_v_latitude, PyObject *__pyx_v_longitude, PyObject *__pyx_v_elevation, PyObject *__pyx_v_pressure, PyObject *__pyx_v_temperature, PyObject *__pyx_v_delta_t, PyObject *__pyx_v_delta_ut1, PyObject *__pyx_v_slope, PyObject *__pyx_v_azm_rotation, PyObject *__pyx_v_atmos_refract); /* proto */
 /* #### Code section: late_includes ### */
 /* #### Code section: module_state ### */
 typedef struct {
@@ -2333,7 +2371,7 @@ static int __pyx_m_traverse(PyObject *m, visitproc visit, void *arg) {
  */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_6spa_py_1spa_calc(PyObject *__pyx_self, 
+static PyObject *__pyx_pw_6spa_py_1spa_calc(const PyObject *__pyx_self, 
 #if CYTHON_METH_FASTCALL
 PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
 #else
@@ -2370,9 +2408,9 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   #endif
   CYTHON_UNUSED PyObject *const *__pyx_kwvalues;
   PyObject* values[17] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
-  int __pyx_lineno = 0;
-  const char *__pyx_filename = NULL;
-  int __pyx_clineno = 0;
+  int __pyx_line2 = 0;
+  const char *__pyx_filename2 = NULL;
+  int __pyx_clineno2 = 0;
   PyObject *__pyx_r = 0;
   __Pyx_RefNannyDeclarations
   __Pyx_RefNannySetupContext("spa_calc (wrapper)", 0);
@@ -2431,6 +2469,7 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
         default: goto __pyx_L5_argtuple_error;
       }
       kw_args = __Pyx_NumKwargs_FASTCALL(__pyx_kwds);
+      PyObject* value;
       switch (__pyx_nargs) {
         case  0:
         if (likely((values[0] = __Pyx_GetKwValue_FASTCALL(__pyx_kwds, __pyx_kwvalues, __pyx_n_s_year)) != 0)) {
@@ -2562,31 +2601,32 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
         CYTHON_FALLTHROUGH;
         case 13:
         if (kw_args > 0) {
-          PyObject* value = __Pyx_GetKwValue_FASTCALL(__pyx_kwds, __pyx_kwvalues, __pyx_n_s_delta_ut1);
-          if (value) { values[13] = __Pyx_Arg_NewRef_FASTCALL(value); kw_args--; }
-          else if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 3, __pyx_L3_error)
+          value = __Pyx_GetKwValue_FASTCALL(__pyx_kwds, __pyx_kwvalues, __pyx_n_s_delta_ut1);
         }
+        if (kw_args > 0 && value) { values[13] = __Pyx_Arg_NewRef_FASTCALL(value); kw_args--; }
+        else if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 3, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case 14:
         if (kw_args > 0) {
-          PyObject* value = __Pyx_GetKwValue_FASTCALL(__pyx_kwds, __pyx_kwvalues, __pyx_n_s_slope);
-          if (value) { values[14] = __Pyx_Arg_NewRef_FASTCALL(value); kw_args--; }
-          else if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 3, __pyx_L3_error)
+          value = __Pyx_GetKwValue_FASTCALL(__pyx_kwds, __pyx_kwvalues, __pyx_n_s_slope);
         }
+        if (kw_args > 0 && value) { values[14] = __Pyx_Arg_NewRef_FASTCALL(value); kw_args--; }
+        else if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 3, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case 15:
         if (kw_args > 0) {
-          PyObject* value = __Pyx_GetKwValue_FASTCALL(__pyx_kwds, __pyx_kwvalues, __pyx_n_s_azm_rotation);
-          if (value) { values[15] = __Pyx_Arg_NewRef_FASTCALL(value); kw_args--; }
-          else if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 3, __pyx_L3_error)
+          value = __Pyx_GetKwValue_FASTCALL(__pyx_kwds, __pyx_kwvalues, __pyx_n_s_azm_rotation);
         }
+        if (kw_args > 0 && value) { values[15] = __Pyx_Arg_NewRef_FASTCALL(value); kw_args--; }
+        else if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 3, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case 16:
         if (kw_args > 0) {
-          PyObject* value = __Pyx_GetKwValue_FASTCALL(__pyx_kwds, __pyx_kwvalues, __pyx_n_s_atmos_refract);
-          if (value) { values[16] = __Pyx_Arg_NewRef_FASTCALL(value); kw_args--; }
-          else if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 3, __pyx_L3_error)
+          value = __Pyx_GetKwValue_FASTCALL(__pyx_kwds, __pyx_kwvalues, __pyx_n_s_atmos_refract);
         }
+        if (kw_args > 0 && value) { values[16] = __Pyx_Arg_NewRef_FASTCALL(value); kw_args--; }
+        else if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 3, __pyx_L3_error)
+        default: break;
       }
       if (unlikely(kw_args > 0)) {
         const Py_ssize_t kwd_pos_args = __pyx_nargs;
@@ -2644,12 +2684,11 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L3_error:;
   {
-    Py_ssize_t __pyx_temp;
-    for (__pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
-      __Pyx_Arg_XDECREF_FASTCALL(values[__pyx_temp]);
+    for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
+      __Pyx_Arg_XDECREF_FASTCALL(values[__pyx_temp])
     }
   }
-  __Pyx_AddTraceback("spa_py.spa_calc", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __Pyx_AddTraceback("spa_py.spa_calc", __pyx_clineno2, __pyx_line2, __pyx_filename2);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
@@ -2657,16 +2696,15 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
 
   /* function exit code */
   {
-    Py_ssize_t __pyx_temp;
-    for (__pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
-      __Pyx_Arg_XDECREF_FASTCALL(values[__pyx_temp]);
+    for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
+      __Pyx_Arg_XDECREF_FASTCALL(values[__pyx_temp])
     }
   }
   __Pyx_RefNannyFinishContext();
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_6spa_py_spa_calc(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_year, PyObject *__pyx_v_month, PyObject *__pyx_v_day, PyObject *__pyx_v_hour, PyObject *__pyx_v_minute, PyObject *__pyx_v_second, PyObject *__pyx_v_time_zone, PyObject *__pyx_v_latitude, PyObject *__pyx_v_longitude, PyObject *__pyx_v_elevation, PyObject *__pyx_v_pressure, PyObject *__pyx_v_temperature, PyObject *__pyx_v_delta_t, PyObject *__pyx_v_delta_ut1, PyObject *__pyx_v_slope, PyObject *__pyx_v_azm_rotation, PyObject *__pyx_v_atmos_refract) {
+static PyObject *__pyx_pf_6spa_py_spa_calc(const CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_year, PyObject *__pyx_v_month, PyObject *__pyx_v_day, PyObject *__pyx_v_hour, PyObject *__pyx_v_minute, PyObject *__pyx_v_second, PyObject *__pyx_v_time_zone, PyObject *__pyx_v_latitude, PyObject *__pyx_v_longitude, PyObject *__pyx_v_elevation, PyObject *__pyx_v_pressure, PyObject *__pyx_v_temperature, PyObject *__pyx_v_delta_t, PyObject *__pyx_v_delta_ut1, PyObject *__pyx_v_slope, PyObject *__pyx_v_azm_rotation, PyObject *__pyx_v_atmos_refract) {
   spa_data __pyx_v_spa;
   CYTHON_UNUSED int __pyx_v_err;
   PyObject *__pyx_r = NULL;
@@ -2674,204 +2712,66 @@ static PyObject *__pyx_pf_6spa_py_spa_calc(CYTHON_UNUSED PyObject *__pyx_self, P
   int __pyx_t_1;
   double __pyx_t_2;
   PyObject *__pyx_t_3 = NULL;
-  int __pyx_lineno = 0;
-  const char *__pyx_filename = NULL;
-  int __pyx_clineno = 0;
+  int __pyx_line3 = 0;
+  const char *__pyx_filename3 = NULL;
+  int __pyx_clineno3 = 0;
   __Pyx_RefNannySetupContext("spa_calc", 1);
 
-  /* "spa_py.pyx":9
- *     cdef cspa_py.spa_data spa
- * 
- *     spa.year = year             # <<<<<<<<<<<<<<
- *     spa.month = month
- *     spa.day = day
- */
   __pyx_t_1 = __Pyx_PyInt_As_int(__pyx_v_year); if (unlikely((__pyx_t_1 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 9, __pyx_L1_error)
-  __pyx_v_spa.year = __pyx_t_1;
+  __pyx_v_spa.dateTime.year = __pyx_t_1;
 
-  /* "spa_py.pyx":10
- * 
- *     spa.year = year
- *     spa.month = month             # <<<<<<<<<<<<<<
- *     spa.day = day
- *     spa.hour = hour
- */
   __pyx_t_1 = __Pyx_PyInt_As_int(__pyx_v_month); if (unlikely((__pyx_t_1 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 10, __pyx_L1_error)
-  __pyx_v_spa.month = __pyx_t_1;
+  __pyx_v_spa.dateTime.month = __pyx_t_1;
 
-  /* "spa_py.pyx":11
- *     spa.year = year
- *     spa.month = month
- *     spa.day = day             # <<<<<<<<<<<<<<
- *     spa.hour = hour
- *     spa.minute = minute
- */
   __pyx_t_1 = __Pyx_PyInt_As_int(__pyx_v_day); if (unlikely((__pyx_t_1 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 11, __pyx_L1_error)
-  __pyx_v_spa.day = __pyx_t_1;
+  __pyx_v_spa.dateTime.day = __pyx_t_1;
 
-  /* "spa_py.pyx":12
- *     spa.month = month
- *     spa.day = day
- *     spa.hour = hour             # <<<<<<<<<<<<<<
- *     spa.minute = minute
- *     spa.second = second
- */
   __pyx_t_1 = __Pyx_PyInt_As_int(__pyx_v_hour); if (unlikely((__pyx_t_1 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 12, __pyx_L1_error)
-  __pyx_v_spa.hour = __pyx_t_1;
+  __pyx_v_spa.dateTime.hour = __pyx_t_1;
 
-  /* "spa_py.pyx":13
- *     spa.day = day
- *     spa.hour = hour
- *     spa.minute = minute             # <<<<<<<<<<<<<<
- *     spa.second = second
- *     spa.time_zone = time_zone
- */
   __pyx_t_1 = __Pyx_PyInt_As_int(__pyx_v_minute); if (unlikely((__pyx_t_1 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 13, __pyx_L1_error)
-  __pyx_v_spa.minute = __pyx_t_1;
+  __pyx_v_spa.dateTime.minute = __pyx_t_1;
 
-  /* "spa_py.pyx":14
- *     spa.hour = hour
- *     spa.minute = minute
- *     spa.second = second             # <<<<<<<<<<<<<<
- *     spa.time_zone = time_zone
- *     spa.delta_ut1 = delta_ut1
- */
   __pyx_t_2 = __pyx_PyFloat_AsDouble(__pyx_v_second); if (unlikely((__pyx_t_2 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14, __pyx_L1_error)
-  __pyx_v_spa.second = __pyx_t_2;
+  __pyx_v_spa.dateTime.second = __pyx_t_2;
 
-  /* "spa_py.pyx":15
- *     spa.minute = minute
- *     spa.second = second
- *     spa.time_zone = time_zone             # <<<<<<<<<<<<<<
- *     spa.delta_ut1 = delta_ut1
- *     spa.delta_t = delta_t
- */
   __pyx_t_2 = __pyx_PyFloat_AsDouble(__pyx_v_time_zone); if (unlikely((__pyx_t_2 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 15, __pyx_L1_error)
-  __pyx_v_spa.time_zone = __pyx_t_2;
+  __pyx_v_spa.dateTime.time_zone = __pyx_t_2;
 
-  /* "spa_py.pyx":16
- *     spa.second = second
- *     spa.time_zone = time_zone
- *     spa.delta_ut1 = delta_ut1             # <<<<<<<<<<<<<<
- *     spa.delta_t = delta_t
- *     spa.longitude = longitude
- */
   __pyx_t_2 = __pyx_PyFloat_AsDouble(__pyx_v_delta_ut1); if (unlikely((__pyx_t_2 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 16, __pyx_L1_error)
-  __pyx_v_spa.delta_ut1 = __pyx_t_2;
+  __pyx_v_spa.dateTime.delta_ut1 = __pyx_t_2;
 
-  /* "spa_py.pyx":17
- *     spa.time_zone = time_zone
- *     spa.delta_ut1 = delta_ut1
- *     spa.delta_t = delta_t             # <<<<<<<<<<<<<<
- *     spa.longitude = longitude
- *     spa.latitude = latitude
- */
   __pyx_t_2 = __pyx_PyFloat_AsDouble(__pyx_v_delta_t); if (unlikely((__pyx_t_2 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 17, __pyx_L1_error)
-  __pyx_v_spa.delta_t = __pyx_t_2;
+  __pyx_v_spa.dateTime.delta_t = __pyx_t_2;
 
-  /* "spa_py.pyx":18
- *     spa.delta_ut1 = delta_ut1
- *     spa.delta_t = delta_t
- *     spa.longitude = longitude             # <<<<<<<<<<<<<<
- *     spa.latitude = latitude
- *     spa.elevation = elevation
- */
   __pyx_t_2 = __pyx_PyFloat_AsDouble(__pyx_v_longitude); if (unlikely((__pyx_t_2 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 18, __pyx_L1_error)
-  __pyx_v_spa.longitude = __pyx_t_2;
+  __pyx_v_spa.localInput.longitude = __pyx_t_2;
 
-  /* "spa_py.pyx":19
- *     spa.delta_t = delta_t
- *     spa.longitude = longitude
- *     spa.latitude = latitude             # <<<<<<<<<<<<<<
- *     spa.elevation = elevation
- *     spa.pressure = pressure
- */
   __pyx_t_2 = __pyx_PyFloat_AsDouble(__pyx_v_latitude); if (unlikely((__pyx_t_2 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 19, __pyx_L1_error)
-  __pyx_v_spa.latitude = __pyx_t_2;
+  __pyx_v_spa.localInput.latitude = __pyx_t_2;
 
-  /* "spa_py.pyx":20
- *     spa.longitude = longitude
- *     spa.latitude = latitude
- *     spa.elevation = elevation             # <<<<<<<<<<<<<<
- *     spa.pressure = pressure
- *     spa.temperature = temperature
- */
   __pyx_t_2 = __pyx_PyFloat_AsDouble(__pyx_v_elevation); if (unlikely((__pyx_t_2 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 20, __pyx_L1_error)
-  __pyx_v_spa.elevation = __pyx_t_2;
+  __pyx_v_spa.localInput.elevation = __pyx_t_2;
 
-  /* "spa_py.pyx":21
- *     spa.latitude = latitude
- *     spa.elevation = elevation
- *     spa.pressure = pressure             # <<<<<<<<<<<<<<
- *     spa.temperature = temperature
- *     spa.slope = slope
- */
   __pyx_t_2 = __pyx_PyFloat_AsDouble(__pyx_v_pressure); if (unlikely((__pyx_t_2 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 21, __pyx_L1_error)
-  __pyx_v_spa.pressure = __pyx_t_2;
+  __pyx_v_spa.localInput.pressure = __pyx_t_2;
 
-  /* "spa_py.pyx":22
- *     spa.elevation = elevation
- *     spa.pressure = pressure
- *     spa.temperature = temperature             # <<<<<<<<<<<<<<
- *     spa.slope = slope
- *     spa.azm_rotation = azm_rotation
- */
   __pyx_t_2 = __pyx_PyFloat_AsDouble(__pyx_v_temperature); if (unlikely((__pyx_t_2 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 22, __pyx_L1_error)
-  __pyx_v_spa.temperature = __pyx_t_2;
+  __pyx_v_spa.localInput.temperature = __pyx_t_2;
 
-  /* "spa_py.pyx":23
- *     spa.pressure = pressure
- *     spa.temperature = temperature
- *     spa.slope = slope             # <<<<<<<<<<<<<<
- *     spa.azm_rotation = azm_rotation
- *     spa.atmos_refract = atmos_refract
- */
   __pyx_t_2 = __pyx_PyFloat_AsDouble(__pyx_v_slope); if (unlikely((__pyx_t_2 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 23, __pyx_L1_error)
-  __pyx_v_spa.slope = __pyx_t_2;
+  __pyx_v_spa.localInput.slope = __pyx_t_2;
 
-  /* "spa_py.pyx":24
- *     spa.temperature = temperature
- *     spa.slope = slope
- *     spa.azm_rotation = azm_rotation             # <<<<<<<<<<<<<<
- *     spa.atmos_refract = atmos_refract
- *     spa.function = cspa_py.SPA_ALL
- */
   __pyx_t_2 = __pyx_PyFloat_AsDouble(__pyx_v_azm_rotation); if (unlikely((__pyx_t_2 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 24, __pyx_L1_error)
-  __pyx_v_spa.azm_rotation = __pyx_t_2;
+  __pyx_v_spa.localInput.azm_rotation = __pyx_t_2;
 
-  /* "spa_py.pyx":25
- *     spa.slope = slope
- *     spa.azm_rotation = azm_rotation
- *     spa.atmos_refract = atmos_refract             # <<<<<<<<<<<<<<
- *     spa.function = cspa_py.SPA_ALL
- * 
- */
   __pyx_t_2 = __pyx_PyFloat_AsDouble(__pyx_v_atmos_refract); if (unlikely((__pyx_t_2 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 25, __pyx_L1_error)
-  __pyx_v_spa.atmos_refract = __pyx_t_2;
+  __pyx_v_spa.localInput.atmos_refract = __pyx_t_2;
 
-  /* "spa_py.pyx":26
- *     spa.azm_rotation = azm_rotation
- *     spa.atmos_refract = atmos_refract
- *     spa.function = cspa_py.SPA_ALL             # <<<<<<<<<<<<<<
- * 
- *     err = cspa_py.spa_calculate(&spa)
- */
-  __pyx_v_spa.function = SPA_ALL;
+  __pyx_v_spa.localInput.function = SPA_ALL;
 
-  /* "spa_py.pyx":28
- *     spa.function = cspa_py.SPA_ALL
- * 
- *     err = cspa_py.spa_calculate(&spa)             # <<<<<<<<<<<<<<
- * 
- *     return spa
- */
-  __pyx_v_err = spa_calculate((&__pyx_v_spa));
+  __pyx_v_err = spa_calculate(&__pyx_v_spa);
 
-  /* "spa_py.pyx":30
- *     err = cspa_py.spa_calculate(&spa)
- * 
- *     return spa             # <<<<<<<<<<<<<<
- */
   __Pyx_XDECREF(__pyx_r);
   __pyx_t_3 = __pyx_convert__to_py_spa_data(__pyx_v_spa); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 30, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_3);
@@ -2879,18 +2779,10 @@ static PyObject *__pyx_pf_6spa_py_spa_calc(CYTHON_UNUSED PyObject *__pyx_self, P
   __pyx_t_3 = 0;
   goto __pyx_L0;
 
-  /* "spa_py.pyx":3
- * cimport cspa_py
- * 
- * def spa_calc(year, month, day, hour, minute, second, time_zone, latitude,             # <<<<<<<<<<<<<<
- *         longitude, elevation, pressure, temperature, delta_t,
- *         delta_ut1=0, slope=30.0, azm_rotation=-10, atmos_refract=0.5667):
- */
-
   /* function exit code */
   __pyx_L1_error:;
   __Pyx_XDECREF(__pyx_t_3);
-  __Pyx_AddTraceback("spa_py.spa_calc", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __Pyx_AddTraceback("spa_py.spa_calc", __pyx_clineno3, __pyx_line3, __pyx_filename3);
   __pyx_r = NULL;
   __pyx_L0:;
   __Pyx_XGIVEREF(__pyx_r);
@@ -2977,8 +2869,13 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
   __pyx_tuple_ = PyTuple_Pack(19, __pyx_n_s_year, __pyx_n_s_month, __pyx_n_s_day, __pyx_n_s_hour, __pyx_n_s_minute, __pyx_n_s_second, __pyx_n_s_time_zone, __pyx_n_s_latitude, __pyx_n_s_longitude, __pyx_n_s_elevation, __pyx_n_s_pressure, __pyx_n_s_temperature, __pyx_n_s_delta_t, __pyx_n_s_delta_ut1, __pyx_n_s_slope, __pyx_n_s_azm_rotation, __pyx_n_s_atmos_refract, __pyx_n_s_spa, __pyx_n_s_err); if (unlikely(!__pyx_tuple_)) __PYX_ERR(0, 3, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple_);
   __Pyx_GIVEREF(__pyx_tuple_);
-  __pyx_codeobj__2 = (PyObject*)__Pyx_PyCode_New(17, 0, 0, 19, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple_, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_spa_py_pyx, __pyx_n_s_spa_calc, 3, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__2)) __PYX_ERR(0, 3, __pyx_L1_error)
-  __pyx_tuple__3 = PyTuple_Pack(4, ((PyObject *)__pyx_int_0), ((PyObject*)__pyx_float_30_0), ((PyObject *)__pyx_int_neg_10), ((PyObject*)__pyx_float_0_5667)); if (unlikely(!__pyx_tuple__3)) __PYX_ERR(0, 3, __pyx_L1_error)
+  
+  __pyx_codeobj__2 = __Pyx_PyCode_New(17, 0, 0, 19, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple_, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_spa_py_pyx, __pyx_n_s_spa_calc, 3, __pyx_empty_bytes);
+  if (unlikely(!__pyx_codeobj__2)) __PYX_ERR(0, 3, __pyx_L1_error)
+  
+  __pyx_tuple__3 = PyTuple_Pack(4, __pyx_int_0, __pyx_float_30_0, __pyx_int_neg_10, __pyx_float_0_5667);
+  if (unlikely(!__pyx_tuple__3)) __PYX_ERR(0, 3, __pyx_L1_error)
+
   __Pyx_GOTREF(__pyx_tuple__3);
   __Pyx_GIVEREF(__pyx_tuple__3);
   __Pyx_RefNannyFinishContext();
@@ -3132,7 +3029,7 @@ namespace {
 #ifdef __cplusplus
 #define __Pyx_PyMODINIT_FUNC extern "C" PyObject *
 #else
-#define __Pyx_PyMODINIT_FUNC PyObject *
+typedef PyObject* __Pyx_PyMODINIT_FUNC;
 #endif
 #endif
 
@@ -3233,9 +3130,9 @@ static CYTHON_SMALL_CODE int __pyx_pymod_exec_spa_py(PyObject *__pyx_pyinit_modu
   #endif
   PyObject *__pyx_t_1 = NULL;
   PyObject *__pyx_t_2 = NULL;
-  int __pyx_lineno = 0;
-  const char *__pyx_filename = NULL;
-  int __pyx_clineno = 0;
+  int __pyx_line4 = 0;
+  const char *__pyx_filename4 = NULL;
+  int __pyx_clineno4 = 0;
   __Pyx_RefNannyDeclarations
   #if CYTHON_PEP489_MULTI_PHASE_INIT
   if (__pyx_m) {
@@ -3325,9 +3222,10 @@ if (!__Pyx_RefNanny) {
   }
   #if PY_MAJOR_VERSION >= 3
   {
-    PyObject *modules = PyImport_GetModuleDict(); if (unlikely(!modules)) __PYX_ERR(0, 1, __pyx_L1_error)
-    if (!PyDict_GetItemString(modules, "spa_py")) {
-      if (unlikely((PyDict_SetItemString(modules, "spa_py", __pyx_m) < 0))) __PYX_ERR(0, 1, __pyx_L1_error)
+    PyObject *modules = PyImport_GetModuleDict(); 
+    if (unlikely(!modules)) __PYX_ERR(0, 1, __pyx_L1_error)
+    if (!PyDict_GetItemString(modules, "spa_py") && unlikely((PyDict_SetItemString(modules, "spa_py", __pyx_m) < 0))) {
+      __PYX_ERR(0, 1, __pyx_L1_error)
     }
   }
   #endif
@@ -3355,7 +3253,7 @@ if (!__Pyx_RefNanny) {
  *         longitude, elevation, pressure, temperature, delta_t,
  *         delta_ut1=0, slope=30.0, azm_rotation=-10, atmos_refract=0.5667):
  */
-  __pyx_t_2 = __Pyx_CyFunction_New(&__pyx_mdef_6spa_py_1spa_calc, 0, __pyx_n_s_spa_calc, NULL, __pyx_n_s_spa_py, __pyx_d, ((PyObject *)__pyx_codeobj__2)); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 3, __pyx_L1_error)
+  __pyx_t_2 = __Pyx_CyFunction_New(&__pyx_mdef_6spa_py_1spa_calc, 0, __pyx_n_s_spa_calc, NULL, __pyx_n_s_spa_py, __pyx_d, __pyx_codeobj__2); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 3, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   __Pyx_CyFunction_SetDefaultsTuple(__pyx_t_2, __pyx_tuple__3);
   if (PyDict_SetItem(__pyx_d, __pyx_n_s_spa_calc, __pyx_t_2) < 0) __PYX_ERR(0, 3, __pyx_L1_error)
@@ -3378,14 +3276,16 @@ if (!__Pyx_RefNanny) {
   __Pyx_XDECREF(__pyx_t_2);
   if (__pyx_m) {
     if (__pyx_d && stringtab_initialized) {
-      __Pyx_AddTraceback("init spa_py", __pyx_clineno, __pyx_lineno, __pyx_filename);
+      __Pyx_AddTraceback("init spa_py", __pyx_clineno4, __pyx_line4, __pyx_filename4);
     }
     #if !CYTHON_USE_MODULE_STATE
     Py_CLEAR(__pyx_m);
     #else
     Py_DECREF(__pyx_m);
     if (pystate_addmodule_run) {
-      PyObject *tp, *value, *tb;
+      PyObject *tp;
+      PyObject *value;
+      PyObject *tb;
       PyErr_Fetch(&tp, &value, &tb);
       PyState_RemoveModule(&__pyx_moduledef);
       PyErr_Restore(tp, value, tb);
@@ -3714,7 +3614,8 @@ static int __Pyx_ParseOptionalKeywords(
     Py_ssize_t num_pos_args,
     const char* function_name)
 {
-    PyObject *key = 0, *value = 0;
+    PyObject *key = 0;
+    PyObject *value = 0;
     Py_ssize_t pos = 0;
     PyObject*** name;
     PyObject*** first_kw_arg = argnames + num_pos_args;
@@ -3797,10 +3698,11 @@ static int __Pyx_ParseOptionalKeywords(
         if (likely(PyUnicode_Check(key))) {
             while (*name) {
                 int cmp = (
-                #if !CYTHON_COMPILING_IN_PYPY && PY_MAJOR_VERSION >= 3
-                    (__Pyx_PyUnicode_GET_LENGTH(**name) != __Pyx_PyUnicode_GET_LENGTH(key)) ? 1 :
-                #endif
+                    #if !CYTHON_COMPILING_IN_PYPY && PY_MAJOR_VERSION >= 3
+                    (__Pyx_PyUnicode_GET_LENGTH(**name) != __Pyx_PyUnicode_GET_LENGTH(key)) ? 1 : PyUnicode_Compare(**name, key)
+                    #else
                     PyUnicode_Compare(**name, key)
+                    #endif                    
                 );
                 if (cmp < 0 && unlikely(PyErr_Occurred())) goto bad;
                 if (cmp == 0) {
@@ -3834,6 +3736,7 @@ static int __Pyx_ParseOptionalKeywords(
             goto invalid_keyword;
         }
     }
+    
     Py_XDECREF(key);
     Py_XDECREF(value);
     return 0;
@@ -3862,7 +3765,7 @@ bad:
 
 /* FixUpExtensionType */
 #if CYTHON_USE_TYPE_SPECS
-static int __Pyx_fix_up_extension_type_from_spec(PyType_Spec *spec, PyTypeObject *type) {
+static int __Pyx_fix_up_extension_type_from_spec(const PyType_Spec *spec, const PyTypeObject *type) {
 #if PY_VERSION_HEX > 0x030900B1 || CYTHON_COMPILING_IN_LIMITED_API
     CYTHON_UNUSED_VAR(spec);
     CYTHON_UNUSED_VAR(type);
@@ -3989,11 +3892,13 @@ done:
 bad:
     Py_XDECREF(cached_type);
     cached_type = NULL;
-    goto done;
+    Py_DECREF(abi_module);
+    return cached_type;
 }
 #else
-static PyTypeObject *__Pyx_FetchCommonTypeFromSpec(PyObject *module, PyType_Spec *spec, PyObject *bases) {
-    PyObject *abi_module, *cached_type = NULL;
+static PyTypeObject *__Pyx_FetchCommonTypeFromSpec(const PyObject *module, PyType_Spec *spec, PyObject *bases) {
+    PyObject *abi_module;
+    PyObject *cached_type = NULL;
     const char* object_name = strrchr(spec->name, '.');
     object_name = object_name ? object_name+1 : spec->name;
     abi_module = __Pyx_FetchSharedCythonABIModule();
@@ -4035,7 +3940,9 @@ done:
 bad:
     Py_XDECREF(cached_type);
     cached_type = NULL;
-    goto done;
+    Py_DECREF(abi_module);
+    assert(cached_type == NULL || PyType_Check(cached_type));
+    return (PyTypeObject *) cached_type;
 }
 #endif
 
@@ -4135,8 +4042,8 @@ static CYTHON_INLINE void __Pyx__CyFunction_SetClassObj(__pyx_CyFunctionObject* 
         (PyTypeObject*)((classobj) ? __Pyx_NewRef(classobj) : NULL));
 #endif
 }
-static PyObject *
-__Pyx_CyFunction_get_doc(__pyx_CyFunctionObject *op, void *closure)
+
+static PyObject * __Pyx_CyFunction_get_doc(__pyx_CyFunctionObject *op, const void *closure)
 {
     CYTHON_UNUSED_VAR(closure);
     if (unlikely(op->func_doc == NULL)) {
@@ -4161,8 +4068,8 @@ __Pyx_CyFunction_get_doc(__pyx_CyFunctionObject *op, void *closure)
     Py_INCREF(op->func_doc);
     return op->func_doc;
 }
-static int
-__Pyx_CyFunction_set_doc(__pyx_CyFunctionObject *op, PyObject *value, void *context)
+
+static int __Pyx_CyFunction_set_doc(__pyx_CyFunctionObject *op, PyObject *value, const void *context)
 {
     CYTHON_UNUSED_VAR(context);
     if (value == NULL) {
@@ -4172,8 +4079,8 @@ __Pyx_CyFunction_set_doc(__pyx_CyFunctionObject *op, PyObject *value, void *cont
     __Pyx_Py_XDECREF_SET(op->func_doc, value);
     return 0;
 }
-static PyObject *
-__Pyx_CyFunction_get_name(__pyx_CyFunctionObject *op, void *context)
+
+static PyObject * __Pyx_CyFunction_get_name(__pyx_CyFunctionObject *op, const void *context)
 {
     CYTHON_UNUSED_VAR(context);
     if (unlikely(op->func_name == NULL)) {
@@ -4190,8 +4097,8 @@ __Pyx_CyFunction_get_name(__pyx_CyFunctionObject *op, void *context)
     Py_INCREF(op->func_name);
     return op->func_name;
 }
-static int
-__Pyx_CyFunction_set_name(__pyx_CyFunctionObject *op, PyObject *value, void *context)
+
+static int __Pyx_CyFunction_set_name(__pyx_CyFunctionObject *op, PyObject *value, const void *context)
 {
     CYTHON_UNUSED_VAR(context);
 #if PY_MAJOR_VERSION >= 3
@@ -4208,15 +4115,15 @@ __Pyx_CyFunction_set_name(__pyx_CyFunctionObject *op, PyObject *value, void *con
     __Pyx_Py_XDECREF_SET(op->func_name, value);
     return 0;
 }
-static PyObject *
-__Pyx_CyFunction_get_qualname(__pyx_CyFunctionObject *op, void *context)
+
+static PyObject * __Pyx_CyFunction_get_qualname(__pyx_CyFunctionObject *op, const void *context)
 {
     CYTHON_UNUSED_VAR(context);
     Py_INCREF(op->func_qualname);
     return op->func_qualname;
 }
-static int
-__Pyx_CyFunction_set_qualname(__pyx_CyFunctionObject *op, PyObject *value, void *context)
+
+static int __Pyx_CyFunction_set_qualname(__pyx_CyFunctionObject *op, PyObject *value, const void *context)
 {
     CYTHON_UNUSED_VAR(context);
 #if PY_MAJOR_VERSION >= 3
@@ -4233,8 +4140,7 @@ __Pyx_CyFunction_set_qualname(__pyx_CyFunctionObject *op, PyObject *value, void 
     __Pyx_Py_XDECREF_SET(op->func_qualname, value);
     return 0;
 }
-static PyObject *
-__Pyx_CyFunction_get_dict(__pyx_CyFunctionObject *op, void *context)
+static PyObject * __Pyx_CyFunction_get_dict(__pyx_CyFunctionObject *op, const void *context)
 {
     CYTHON_UNUSED_VAR(context);
     if (unlikely(op->func_dict == NULL)) {
@@ -4245,8 +4151,8 @@ __Pyx_CyFunction_get_dict(__pyx_CyFunctionObject *op, void *context)
     Py_INCREF(op->func_dict);
     return op->func_dict;
 }
-static int
-__Pyx_CyFunction_set_dict(__pyx_CyFunctionObject *op, PyObject *value, void *context)
+
+static int __Pyx_CyFunction_set_dict(__pyx_CyFunctionObject *op, PyObject *value, const void *context)
 {
     CYTHON_UNUSED_VAR(context);
     if (unlikely(value == NULL)) {
@@ -4263,31 +4169,31 @@ __Pyx_CyFunction_set_dict(__pyx_CyFunctionObject *op, PyObject *value, void *con
     __Pyx_Py_XDECREF_SET(op->func_dict, value);
     return 0;
 }
-static PyObject *
-__Pyx_CyFunction_get_globals(__pyx_CyFunctionObject *op, void *context)
+
+static PyObject * __Pyx_CyFunction_get_globals(__pyx_CyFunctionObject *op, const void *context)
 {
     CYTHON_UNUSED_VAR(context);
     Py_INCREF(op->func_globals);
     return op->func_globals;
 }
-static PyObject *
-__Pyx_CyFunction_get_closure(__pyx_CyFunctionObject *op, void *context)
+
+static PyObject * __Pyx_CyFunction_get_closure(__pyx_CyFunctionObject *op, const void *context)
 {
     CYTHON_UNUSED_VAR(op);
     CYTHON_UNUSED_VAR(context);
     Py_INCREF(Py_None);
     return Py_None;
 }
-static PyObject *
-__Pyx_CyFunction_get_code(__pyx_CyFunctionObject *op, void *context)
+
+static PyObject * __Pyx_CyFunction_get_code(__pyx_CyFunctionObject *op, const void *context)
 {
     PyObject* result = (op->func_code) ? op->func_code : Py_None;
     CYTHON_UNUSED_VAR(context);
     Py_INCREF(result);
     return result;
 }
-static int
-__Pyx_CyFunction_init_defaults(__pyx_CyFunctionObject *op) {
+
+static int __Pyx_CyFunction_init_defaults(__pyx_CyFunctionObject *op) {
     int result = 0;
     PyObject *res = op->defaults_getter((PyObject *) op);
     if (unlikely(!res))
@@ -4308,8 +4214,8 @@ __Pyx_CyFunction_init_defaults(__pyx_CyFunctionObject *op) {
     Py_DECREF(res);
     return result;
 }
-static int
-__Pyx_CyFunction_set_defaults(__pyx_CyFunctionObject *op, PyObject* value, void *context) {
+
+static int __Pyx_CyFunction_set_defaults(__pyx_CyFunctionObject *op, PyObject* value, const void *context) {
     CYTHON_UNUSED_VAR(context);
     if (!value) {
         value = Py_None;
@@ -4324,8 +4230,8 @@ __Pyx_CyFunction_set_defaults(__pyx_CyFunctionObject *op, PyObject* value, void 
     __Pyx_Py_XDECREF_SET(op->defaults_tuple, value);
     return 0;
 }
-static PyObject *
-__Pyx_CyFunction_get_defaults(__pyx_CyFunctionObject *op, void *context) {
+
+static PyObject * __Pyx_CyFunction_get_defaults(__pyx_CyFunctionObject *op, const void *context) {
     PyObject* result = op->defaults_tuple;
     CYTHON_UNUSED_VAR(context);
     if (unlikely(!result)) {
@@ -4339,8 +4245,8 @@ __Pyx_CyFunction_get_defaults(__pyx_CyFunctionObject *op, void *context) {
     Py_INCREF(result);
     return result;
 }
-static int
-__Pyx_CyFunction_set_kwdefaults(__pyx_CyFunctionObject *op, PyObject* value, void *context) {
+
+static int __Pyx_CyFunction_set_kwdefaults(__pyx_CyFunctionObject *op, PyObject* value, const void *context) {
     CYTHON_UNUSED_VAR(context);
     if (!value) {
         value = Py_None;
@@ -4355,8 +4261,8 @@ __Pyx_CyFunction_set_kwdefaults(__pyx_CyFunctionObject *op, PyObject* value, voi
     __Pyx_Py_XDECREF_SET(op->defaults_kwdict, value);
     return 0;
 }
-static PyObject *
-__Pyx_CyFunction_get_kwdefaults(__pyx_CyFunctionObject *op, void *context) {
+
+static PyObject * __Pyx_CyFunction_get_kwdefaults(__pyx_CyFunctionObject *op, const void *context) {
     PyObject* result = op->defaults_kwdict;
     CYTHON_UNUSED_VAR(context);
     if (unlikely(!result)) {
@@ -4370,8 +4276,8 @@ __Pyx_CyFunction_get_kwdefaults(__pyx_CyFunctionObject *op, void *context) {
     Py_INCREF(result);
     return result;
 }
-static int
-__Pyx_CyFunction_set_annotations(__pyx_CyFunctionObject *op, PyObject* value, void *context) {
+
+static int __Pyx_CyFunction_set_annotations(__pyx_CyFunctionObject *op, PyObject* value, const void *context) {
     CYTHON_UNUSED_VAR(context);
     if (!value || value == Py_None) {
         value = NULL;
@@ -4384,8 +4290,8 @@ __Pyx_CyFunction_set_annotations(__pyx_CyFunctionObject *op, PyObject* value, vo
     __Pyx_Py_XDECREF_SET(op->func_annotations, value);
     return 0;
 }
-static PyObject *
-__Pyx_CyFunction_get_annotations(__pyx_CyFunctionObject *op, void *context) {
+
+static PyObject * __Pyx_CyFunction_get_annotations(__pyx_CyFunctionObject *op, const void *context) {
     PyObject* result = op->func_annotations;
     CYTHON_UNUSED_VAR(context);
     if (unlikely(!result)) {
@@ -4396,8 +4302,8 @@ __Pyx_CyFunction_get_annotations(__pyx_CyFunctionObject *op, void *context) {
     Py_INCREF(result);
     return result;
 }
-static PyObject *
-__Pyx_CyFunction_get_is_coroutine(__pyx_CyFunctionObject *op, void *context) {
+
+static PyObject * __Pyx_CyFunction_get_is_coroutine(__pyx_CyFunctionObject *op, const void *context) {
     int is_coroutine;
     CYTHON_UNUSED_VAR(context);
     if (op->func_is_coroutine) {
@@ -4406,7 +4312,9 @@ __Pyx_CyFunction_get_is_coroutine(__pyx_CyFunctionObject *op, void *context) {
     is_coroutine = op->flags & __Pyx_CYFUNCTION_COROUTINE;
 #if PY_VERSION_HEX >= 0x03050000
     if (is_coroutine) {
-        PyObject *module, *fromlist, *marker = __pyx_n_s_is_coroutine;
+        PyObject *module:
+        PyObject *fromlist;
+        PyObject *marker = __pyx_n_s_is_coroutine;
         fromlist = PyList_New(1);
         if (unlikely(!fromlist)) return NULL;
         Py_INCREF(marker);
@@ -4434,67 +4342,69 @@ ignore:
     op->func_is_coroutine = __Pyx_PyBool_FromLong(is_coroutine);
     return __Pyx_NewRef(op->func_is_coroutine);
 }
+
 #if CYTHON_COMPILING_IN_LIMITED_API
-static PyObject *
-__Pyx_CyFunction_get_module(__pyx_CyFunctionObject *op, void *context) {
+static PyObject * __Pyx_CyFunction_get_module(__pyx_CyFunctionObject *op, const void *context) {
     CYTHON_UNUSED_VAR(context);
     return PyObject_GetAttrString(op->func, "__module__");
 }
-static int
-__Pyx_CyFunction_set_module(__pyx_CyFunctionObject *op, PyObject* value, void *context) {
+
+static int __Pyx_CyFunction_set_module(__pyx_CyFunctionObject *op, PyObject* value, const void *context) {
     CYTHON_UNUSED_VAR(context);
     return PyObject_SetAttrString(op->func, "__module__", value);
 }
 #endif
+
 static PyGetSetDef __pyx_CyFunction_getsets[] = {
-    {(char *) "func_doc", (getter)__Pyx_CyFunction_get_doc, (setter)__Pyx_CyFunction_set_doc, 0, 0},
-    {(char *) "__doc__",  (getter)__Pyx_CyFunction_get_doc, (setter)__Pyx_CyFunction_set_doc, 0, 0},
-    {(char *) "func_name", (getter)__Pyx_CyFunction_get_name, (setter)__Pyx_CyFunction_set_name, 0, 0},
-    {(char *) "__name__", (getter)__Pyx_CyFunction_get_name, (setter)__Pyx_CyFunction_set_name, 0, 0},
-    {(char *) "__qualname__", (getter)__Pyx_CyFunction_get_qualname, (setter)__Pyx_CyFunction_set_qualname, 0, 0},
-    {(char *) "func_dict", (getter)__Pyx_CyFunction_get_dict, (setter)__Pyx_CyFunction_set_dict, 0, 0},
-    {(char *) "__dict__", (getter)__Pyx_CyFunction_get_dict, (setter)__Pyx_CyFunction_set_dict, 0, 0},
-    {(char *) "func_globals", (getter)__Pyx_CyFunction_get_globals, 0, 0, 0},
-    {(char *) "__globals__", (getter)__Pyx_CyFunction_get_globals, 0, 0, 0},
-    {(char *) "func_closure", (getter)__Pyx_CyFunction_get_closure, 0, 0, 0},
-    {(char *) "__closure__", (getter)__Pyx_CyFunction_get_closure, 0, 0, 0},
-    {(char *) "func_code", (getter)__Pyx_CyFunction_get_code, 0, 0, 0},
-    {(char *) "__code__", (getter)__Pyx_CyFunction_get_code, 0, 0, 0},
-    {(char *) "func_defaults", (getter)__Pyx_CyFunction_get_defaults, (setter)__Pyx_CyFunction_set_defaults, 0, 0},
-    {(char *) "__defaults__", (getter)__Pyx_CyFunction_get_defaults, (setter)__Pyx_CyFunction_set_defaults, 0, 0},
-    {(char *) "__kwdefaults__", (getter)__Pyx_CyFunction_get_kwdefaults, (setter)__Pyx_CyFunction_set_kwdefaults, 0, 0},
-    {(char *) "__annotations__", (getter)__Pyx_CyFunction_get_annotations, (setter)__Pyx_CyFunction_set_annotations, 0, 0},
-    {(char *) "_is_coroutine", (getter)__Pyx_CyFunction_get_is_coroutine, 0, 0, 0},
+    {(const char *) "func_doc", (getter)__Pyx_CyFunction_get_doc, (setter)__Pyx_CyFunction_set_doc, 0, 0},
+    {(const char *) "__doc__",  (getter)__Pyx_CyFunction_get_doc, (setter)__Pyx_CyFunction_set_doc, 0, 0},
+    {(const char *) "func_name", (getter)__Pyx_CyFunction_get_name, (setter)__Pyx_CyFunction_set_name, 0, 0},
+    {(const char *) "__name__", (getter)__Pyx_CyFunction_get_name, (setter)__Pyx_CyFunction_set_name, 0, 0},
+    {(const char *) "__qualname__", (getter)__Pyx_CyFunction_get_qualname, (setter)__Pyx_CyFunction_set_qualname, 0, 0},
+    {(const char *) "func_dict", (getter)__Pyx_CyFunction_get_dict, (setter)__Pyx_CyFunction_set_dict, 0, 0},
+    {(const char *) "__dict__", (getter)__Pyx_CyFunction_get_dict, (setter)__Pyx_CyFunction_set_dict, 0, 0},
+    {(const char *) "func_globals", (getter)__Pyx_CyFunction_get_globals, 0, 0, 0},
+    {(const char *) "__globals__", (getter)__Pyx_CyFunction_get_globals, 0, 0, 0},
+    {(const char *) "func_closure", (getter)__Pyx_CyFunction_get_closure, 0, 0, 0},
+    {(const char *) "__closure__", (getter)__Pyx_CyFunction_get_closure, 0, 0, 0},
+    {(const char *) "func_code", (getter)__Pyx_CyFunction_get_code, 0, 0, 0},
+    {(const char *) "__code__", (getter)__Pyx_CyFunction_get_code, 0, 0, 0},
+    {(const char *) "func_defaults", (getter)__Pyx_CyFunction_get_defaults, (setter)__Pyx_CyFunction_set_defaults, 0, 0},
+    {(const char *) "__defaults__", (getter)__Pyx_CyFunction_get_defaults, (setter)__Pyx_CyFunction_set_defaults, 0, 0},
+    {(const char *) "__kwdefaults__", (getter)__Pyx_CyFunction_get_kwdefaults, (setter)__Pyx_CyFunction_set_kwdefaults, 0, 0},
+    {(const char *) "__annotations__", (getter)__Pyx_CyFunction_get_annotations, (setter)__Pyx_CyFunction_set_annotations, 0, 0},
+    {(const char *) "_is_coroutine", (getter)__Pyx_CyFunction_get_is_coroutine, 0, 0, 0},
 #if CYTHON_COMPILING_IN_LIMITED_API
     {"__module__", (getter)__Pyx_CyFunction_get_module, (setter)__Pyx_CyFunction_set_module, 0, 0},
 #endif
     {0, 0, 0, 0, 0}
 };
+
 static PyMemberDef __pyx_CyFunction_members[] = {
 #if !CYTHON_COMPILING_IN_LIMITED_API
-    {(char *) "__module__", T_OBJECT, offsetof(PyCFunctionObject, m_module), 0, 0},
+    {(const char *) "__module__", T_OBJECT, offsetof(PyCFunctionObject, m_module), 0, 0},
 #endif
 #if CYTHON_USE_TYPE_SPECS
-    {(char *) "__dictoffset__", T_PYSSIZET, offsetof(__pyx_CyFunctionObject, func_dict), READONLY, 0},
+    {(const char *) "__dictoffset__", T_PYSSIZET, offsetof(__pyx_CyFunctionObject, func_dict), READONLY, 0},
 #if CYTHON_METH_FASTCALL
 #if CYTHON_BACKPORT_VECTORCALL
-    {(char *) "__vectorcalloffset__", T_PYSSIZET, offsetof(__pyx_CyFunctionObject, func_vectorcall), READONLY, 0},
+    {(const char *) "__vectorcalloffset__", T_PYSSIZET, offsetof(__pyx_CyFunctionObject, func_vectorcall), READONLY, 0},
 #else
 #if !CYTHON_COMPILING_IN_LIMITED_API
-    {(char *) "__vectorcalloffset__", T_PYSSIZET, offsetof(PyCFunctionObject, vectorcall), READONLY, 0},
+    {(const char *) "__vectorcalloffset__", T_PYSSIZET, offsetof(PyCFunctionObject, vectorcall), READONLY, 0},
 #endif
 #endif
 #endif
 #if PY_VERSION_HEX < 0x030500A0 || CYTHON_COMPILING_IN_LIMITED_API
-    {(char *) "__weaklistoffset__", T_PYSSIZET, offsetof(__pyx_CyFunctionObject, func_weakreflist), READONLY, 0},
+    {(const char *) "__weaklistoffset__", T_PYSSIZET, offsetof(__pyx_CyFunctionObject, func_weakreflist), READONLY, 0},
 #else
-    {(char *) "__weaklistoffset__", T_PYSSIZET, offsetof(PyCFunctionObject, m_weakreflist), READONLY, 0},
+    {(const char *) "__weaklistoffset__", T_PYSSIZET, offsetof(PyCFunctionObject, m_weakreflist), READONLY, 0},
 #endif
 #endif
     {0, 0, 0,  0, 0}
 };
-static PyObject *
-__Pyx_CyFunction_reduce(__pyx_CyFunctionObject *m, PyObject *args)
+
+static PyObject * __Pyx_CyFunction_reduce(__pyx_CyFunctionObject *m, const PyObject *args)
 {
     CYTHON_UNUSED_VAR(args);
 #if PY_MAJOR_VERSION >= 3
@@ -4504,6 +4414,7 @@ __Pyx_CyFunction_reduce(__pyx_CyFunctionObject *m, PyObject *args)
     return PyString_FromString(((PyCFunctionObject*)m)->m_ml->ml_name);
 #endif
 }
+
 static PyMethodDef __pyx_CyFunction_methods[] = {
     {"__reduce__", (PyCFunction)__Pyx_CyFunction_reduce, METH_VARARGS, 0},
     {0, 0, 0, 0}
@@ -4513,6 +4424,7 @@ static PyMethodDef __pyx_CyFunction_methods[] = {
 #else
 #define __Pyx_CyFunction_weakreflist(cyfunc) (((PyCFunctionObject*)cyfunc)->m_weakreflist)
 #endif
+
 static PyObject *__Pyx_CyFunction_Init(__pyx_CyFunctionObject *op, PyMethodDef *ml, int flags, PyObject* qualname,
                                        PyObject *closure, PyObject *module, PyObject* globals, PyObject* code) {
 #if !CYTHON_COMPILING_IN_LIMITED_API
@@ -4583,8 +4495,7 @@ static PyObject *__Pyx_CyFunction_Init(__pyx_CyFunctionObject *op, PyMethodDef *
 #endif
     return (PyObject *) op;
 }
-static int
-__Pyx_CyFunction_clear(__pyx_CyFunctionObject *m)
+static int __Pyx_CyFunction_clear(__pyx_CyFunctionObject *m)
 {
     Py_CLEAR(m->func_closure);
 #if CYTHON_COMPILING_IN_LIMITED_API
@@ -4615,14 +4526,14 @@ __Pyx_CyFunction_clear(__pyx_CyFunctionObject *m)
     Py_CLEAR(m->func_is_coroutine);
     if (m->defaults) {
         PyObject **pydefaults = __Pyx_CyFunction_Defaults(PyObject *, m);
-        int i;
-        for (i = 0; i < m->defaults_pyobjects; i++)
+        for (int i = 0; i < m->defaults_pyobjects; i++)
             Py_XDECREF(pydefaults[i]);
         PyObject_Free(m->defaults);
         m->defaults = NULL;
     }
     return 0;
 }
+
 static void __Pyx__CyFunction_dealloc(__pyx_CyFunctionObject *m)
 {
     if (__Pyx_CyFunction_weakreflist(m) != NULL)
@@ -4630,11 +4541,13 @@ static void __Pyx__CyFunction_dealloc(__pyx_CyFunctionObject *m)
     __Pyx_CyFunction_clear(m);
     __Pyx_PyHeapTypeObject_GC_Del(m);
 }
+
 static void __Pyx_CyFunction_dealloc(__pyx_CyFunctionObject *m)
 {
     PyObject_GC_UnTrack(m);
     __Pyx__CyFunction_dealloc(m);
 }
+
 static int __Pyx_CyFunction_traverse(__pyx_CyFunctionObject *m, visitproc visit, void *arg)
 {
     Py_VISIT(m->func_closure);
@@ -4657,14 +4570,13 @@ static int __Pyx_CyFunction_traverse(__pyx_CyFunctionObject *m, visitproc visit,
     Py_VISIT(m->func_is_coroutine);
     if (m->defaults) {
         PyObject **pydefaults = __Pyx_CyFunction_Defaults(PyObject *, m);
-        int i;
-        for (i = 0; i < m->defaults_pyobjects; i++)
+        for (int i = 0; i < m->defaults_pyobjects; i++)
             Py_VISIT(pydefaults[i]);
     }
     return 0;
 }
-static PyObject*
-__Pyx_CyFunction_repr(__pyx_CyFunctionObject *op)
+
+static PyObject* __Pyx_CyFunction_repr(__pyx_CyFunctionObject *op)
 {
 #if PY_MAJOR_VERSION >= 3
     return PyUnicode_FromFormat("<cyfunction %U at %p>",
@@ -4674,6 +4586,7 @@ __Pyx_CyFunction_repr(__pyx_CyFunctionObject *op)
                                PyString_AsString(op->func_qualname), (void *)op);
 #endif
 }
+
 static PyObject * __Pyx_CyFunction_CallMethod(PyObject *func, PyObject *self, PyObject *arg, PyObject *kw) {
 #if CYTHON_COMPILING_IN_LIMITED_API
     PyObject *f = ((__pyx_CyFunctionObject*)func)->func;
@@ -4731,11 +4644,13 @@ static PyObject * __Pyx_CyFunction_CallMethod(PyObject *func, PyObject *self, Py
             if (unlikely(size < 0)) return NULL;
 #endif
             if (likely(size == 1)) {
-                PyObject *result, *arg0;
+                PyObject *result;
+                PyObject *arg0;
                 #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
                 arg0 = PyTuple_GET_ITEM(arg, 0);
                 #else
-                arg0 = __Pyx_PySequence_ITEM(arg, 0); if (unlikely(!arg0)) return NULL;
+                arg0 = __Pyx_PySequence_ITEM(arg, 0); 
+                if (unlikely(!arg0)) return NULL;
                 #endif
                 result = (*meth)(self, arg0);
                 #if !(CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS)
@@ -4774,8 +4689,10 @@ static PyObject * __Pyx_CyFunction_CallMethod(PyObject *func, PyObject *self, Py
 #endif
     return NULL;
 }
+
 static CYTHON_INLINE PyObject *__Pyx_CyFunction_Call(PyObject *func, PyObject *arg, PyObject *kw) {
-    PyObject *self, *result;
+    PyObject *self;
+    PyObject *result;
 #if CYTHON_COMPILING_IN_LIMITED_API
     self = PyCFunction_GetSelf(((__pyx_CyFunctionObject*)func)->func);
     if (unlikely(!self) && PyErr_Occurred()) return NULL;
@@ -4785,6 +4702,7 @@ static CYTHON_INLINE PyObject *__Pyx_CyFunction_Call(PyObject *func, PyObject *a
     result = __Pyx_CyFunction_CallMethod(func, self, arg, kw);
     return result;
 }
+
 static PyObject *__Pyx_CyFunction_CallAsMethod(PyObject *func, PyObject *args, PyObject *kw) {
     PyObject *result;
     __pyx_CyFunctionObject *cyfunc = (__pyx_CyFunctionObject *) func;
@@ -4963,17 +4881,18 @@ static PyObject * __Pyx_CyFunction_Vectorcall_FASTCALL_KEYWORDS_METHOD(PyObject 
 #endif
 #if CYTHON_USE_TYPE_SPECS
 static PyType_Slot __pyx_CyFunctionType_slots[] = {
-    {Py_tp_dealloc, (void *)__Pyx_CyFunction_dealloc},
-    {Py_tp_repr, (void *)__Pyx_CyFunction_repr},
-    {Py_tp_call, (void *)__Pyx_CyFunction_CallAsMethod},
-    {Py_tp_traverse, (void *)__Pyx_CyFunction_traverse},
-    {Py_tp_clear, (void *)__Pyx_CyFunction_clear},
-    {Py_tp_methods, (void *)__pyx_CyFunction_methods},
-    {Py_tp_members, (void *)__pyx_CyFunction_members},
-    {Py_tp_getset, (void *)__pyx_CyFunction_getsets},
-    {Py_tp_descr_get, (void *)__Pyx_PyMethod_New},
+    {Py_tp_dealloc, (void *)&__Pyx_CyFunction_dealloc},
+    {Py_tp_repr, (void *)&__Pyx_CyFunction_repr},
+    {Py_tp_call, (void *)&__Pyx_CyFunction_CallAsMethod},
+    {Py_tp_traverse, (void *)&__Pyx_CyFunction_traverse},
+    {Py_tp_clear, (void *)&__Pyx_CyFunction_clear},
+    {Py_tp_methods, (void *)&__pyx_CyFunction_methods},
+    {Py_tp_members, (void *)&__pyx_CyFunction_members},
+    {Py_tp_getset, (void *)&__pyx_CyFunction_getsets},
+    {Py_tp_descr_get, (void *)&__Pyx_PyMethod_New},
     {0, 0},
 };
+
 static PyType_Spec __pyx_CyFunctionType_spec = {
     __PYX_TYPE_MODULE_PREFIX "cython_function_or_method",
     sizeof(__pyx_CyFunctionObject),
@@ -5406,10 +5325,6 @@ static void __pyx_insert_code_object(int code_line, PyCodeObject* code_object) {
 }
 #endif
 
-/* AddTraceback */
-#include "compile.h"
-#include "frameobject.h"
-#include "traceback.h"
 #if PY_VERSION_HEX >= 0x030b00a6 && !CYTHON_COMPILING_IN_LIMITED_API
   #ifndef Py_BUILD_CORE
     #define Py_BUILD_CORE 1
@@ -5432,7 +5347,8 @@ static PyObject *__Pyx_PyCode_Replace_For_AddTraceback(PyObject *code, PyObject 
     PyErr_Clear();
     #if __PYX_LIMITED_VERSION_HEX < 0x030780000
     {
-        PyObject *compiled = NULL, *result = NULL;
+        PyObject *compiled = NULL;
+        PyObject *result = NULL;
         if (unlikely(PyDict_SetItemString(scratch_dict, "code", code))) return NULL;
         if (unlikely(PyDict_SetItemString(scratch_dict, "type", (PyObject*)(&PyType_Type)))) return NULL;
         compiled = Py_CompileString(
@@ -5456,9 +5372,16 @@ static PyObject *__Pyx_PyCode_Replace_For_AddTraceback(PyObject *code, PyObject 
 }
 static void __Pyx_AddTraceback(const char *funcname, int c_line,
                                int py_line, const char *filename) {
-    PyObject *code_object = NULL, *py_py_line = NULL, *py_funcname = NULL, *dict = NULL;
-    PyObject *replace = NULL, *getframe = NULL, *frame = NULL;
-    PyObject *exc_type, *exc_value, *exc_traceback;
+    PyObject *code_object = NULL;
+    PyObject *py_py_line = NULL;
+    PyObject *py_funcname = NULL;
+    PyObject *dict = NULL;
+    PyObject *replace = NULL;
+    PyObject *getframe = NULL;
+    PyObject *frame = NULL;
+    PyObject *exc_type;
+    PyObject *exc_value;
+    PyObject *exc_traceback;
     int success = 0;
     if (c_line) {
         (void) __pyx_cfilenm;
@@ -5624,85 +5547,85 @@ static PyObject* __pyx_convert__to_py_spa_data(spa_data s) {
   PyObject* res;
   PyObject* member;
   res = __Pyx_PyDict_NewPresized(27); if (unlikely(!res)) return NULL;
-  member = __Pyx_PyInt_From_int(s.year); if (unlikely(!member)) goto bad;
+  member = __Pyx_PyInt_From_int(s.dateTime.year); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_year, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = __Pyx_PyInt_From_int(s.month); if (unlikely(!member)) goto bad;
+  member = __Pyx_PyInt_From_int(s.dateTime.month); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_month, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = __Pyx_PyInt_From_int(s.day); if (unlikely(!member)) goto bad;
+  member = __Pyx_PyInt_From_int(s.dateTime.day); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_day, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = __Pyx_PyInt_From_int(s.hour); if (unlikely(!member)) goto bad;
+  member = __Pyx_PyInt_From_int(s.dateTime.hour); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_hour, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = __Pyx_PyInt_From_int(s.minute); if (unlikely(!member)) goto bad;
+  member = __Pyx_PyInt_From_int(s.dateTime.minute); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_minute, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.second); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.dateTime.second); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_second, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.delta_ut1); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.dateTime.delta_ut1); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_delta_ut1, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.delta_t); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.dateTime.delta_t); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_delta_t, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.time_zone); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.dateTime.time_zone); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_time_zone, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.longitude); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.localInput.longitude); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_longitude, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.latitude); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.localInput.latitude); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_latitude, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.elevation); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.localInput.elevation); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_elevation, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.pressure); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.localInput.pressure); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_pressure, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.temperature); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.localInput.temperature); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_temperature, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.slope); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.localInput.slope); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_slope, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.azm_rotation); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.localInput.azm_rotation); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_azm_rotation, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.atmos_refract); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.localInput.atmos_refract); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_atmos_refract, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = __Pyx_PyInt_From_int(s.function); if (unlikely(!member)) goto bad;
+  member = __Pyx_PyInt_From_int(s.localInput.function); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_function, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.e0); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.output.e0); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_e0, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.e); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.output.e); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_e, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.zenith); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.output.zenith); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_zenith, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.azimuth_astro); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.output.azimuth_astro); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_azimuth_astro, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.azimuth); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.output.azimuth); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_azimuth, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.incidence); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.output.incidence); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_incidence, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.suntransit); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.output.suntransit); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_suntransit, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.sunrise); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.output.sunrise); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_sunrise, member) < 0)) goto bad;
   Py_DECREF(member);
-  member = PyFloat_FromDouble(s.sunset); if (unlikely(!member)) goto bad;
+  member = PyFloat_FromDouble(s.output.sunset); if (unlikely(!member)) goto bad;
   if (unlikely(PyDict_SetItem(res, __pyx_n_s_sunset, member) < 0)) goto bad;
   Py_DECREF(member);
   return res;
@@ -5717,7 +5640,8 @@ static CYTHON_INLINE int __Pyx_PyInt_As_int(PyObject *x) {
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wconversion"
 #endif
-    const int neg_one = (int) -1, const_zero = (int) 0;
+    const int neg_one = -1;
+    const int const_zero = 0;
 #ifdef __Pyx_HAS_GCC_DIAGNOSTIC
 #pragma GCC diagnostic pop
 #endif
@@ -5784,15 +5708,15 @@ static CYTHON_INLINE int __Pyx_PyInt_As_int(PyObject *x) {
             {
                 int result = PyObject_RichCompareBool(x, Py_False, Py_LT);
                 if (unlikely(result < 0))
-                    return (int) -1;
+                    return -1;
                 if (unlikely(result == 1))
                     goto raise_neg_overflow;
             }
 #endif
-            if ((sizeof(int) <= sizeof(unsigned long))) {
+            if (sizeof(int) <= sizeof(unsigned long)) {
                 __PYX_VERIFY_RETURN_INT_EXC(int, unsigned long, PyLong_AsUnsignedLong(x))
 #ifdef HAVE_LONG_LONG
-            } else if ((sizeof(int) <= sizeof(unsigned PY_LONG_LONG))) {
+            } else if (sizeof(int) <= sizeof(unsigned PY_LONG_LONG)) {
                 __PYX_VERIFY_RETURN_INT_EXC(int, unsigned PY_LONG_LONG, PyLong_AsUnsignedLongLong(x))
 #endif
             }
@@ -5861,10 +5785,10 @@ static CYTHON_INLINE int __Pyx_PyInt_As_int(PyObject *x) {
                 }
             }
 #endif
-            if ((sizeof(int) <= sizeof(long))) {
+            if (sizeof(int) <= sizeof(long)) {
                 __PYX_VERIFY_RETURN_INT_EXC(int, long, PyLong_AsLong(x))
 #ifdef HAVE_LONG_LONG
-            } else if ((sizeof(int) <= sizeof(PY_LONG_LONG))) {
+            } else if (sizeof(int) <= sizeof(PY_LONG_LONG)) {
                 __PYX_VERIFY_RETURN_INT_EXC(int, PY_LONG_LONG, PyLong_AsLongLong(x))
 #endif
             }
@@ -5888,8 +5812,12 @@ static CYTHON_INLINE int __Pyx_PyInt_As_int(PyObject *x) {
                                            bytes, sizeof(val),
                                            is_little, !is_unsigned);
 #else
-                PyObject *stepval = NULL, *mask = NULL, *shift = NULL;
-                int bits, remaining_bits, is_negative = 0;
+                PyObject *stepval = NULL;
+                PyObject *mask = NULL;
+                PyObject *shift = NULL;
+                int bits;
+                int remaining_bits;
+                int is_negative = 0;
                 long idigit;
                 int chunk_size = (sizeof(long) < 8) ? 30 : 62;
                 if (unlikely(!PyLong_CheckExact(v))) {
@@ -5897,17 +5825,17 @@ static CYTHON_INLINE int __Pyx_PyInt_As_int(PyObject *x) {
                     v = PyNumber_Long(v);
                     assert(PyLong_CheckExact(v));
                     Py_DECREF(tmp);
-                    if (unlikely(!v)) return (int) -1;
+                    if (unlikely(!v)) return -1;
                 }
 #if CYTHON_COMPILING_IN_LIMITED_API && PY_VERSION_HEX < 0x030B0000
                 if (Py_SIZE(x) == 0)
-                    return (int) 0;
+                    return 0;
                 is_negative = Py_SIZE(x) < 0;
 #else
                 {
                     int result = PyObject_RichCompareBool(x, Py_False, Py_LT);
                     if (unlikely(result < 0))
-                        return (int) -1;
+                        return -1;
                     is_negative = result == 1;
                 }
 #endif
@@ -5916,15 +5844,16 @@ static CYTHON_INLINE int __Pyx_PyInt_As_int(PyObject *x) {
                 } else if (is_negative) {
                     stepval = PyNumber_Invert(v);
                     if (unlikely(!stepval))
-                        return (int) -1;
+                        return -1;
                 } else {
                     stepval = __Pyx_NewRef(v);
                 }
-                val = (int) 0;
+                val = 0;
                 mask = PyLong_FromLong((1L << chunk_size) - 1); if (unlikely(!mask)) goto done;
                 shift = PyLong_FromLong(chunk_size); if (unlikely(!shift)) goto done;
                 for (bits = 0; bits < (int) sizeof(int) * 8 - chunk_size; bits += chunk_size) {
-                    PyObject *tmp, *digit;
+                    PyObject *tmp;
+                    PyObject *digit;
                     digit = PyNumber_And(stepval, mask);
                     if (unlikely(!digit)) goto done;
                     idigit = PyLong_AsLong(digit);
@@ -5964,12 +5893,12 @@ static CYTHON_INLINE int __Pyx_PyInt_As_int(PyObject *x) {
                 if (likely(!ret))
                     return val;
             }
-            return (int) -1;
+            return -1;
         }
     } else {
         int val;
         PyObject *tmp = __Pyx_PyNumber_IntOrLong(x);
-        if (!tmp) return (int) -1;
+        if (!tmp) return -1;
         val = __Pyx_PyInt_As_int(tmp);
         Py_DECREF(tmp);
         return val;
@@ -5977,11 +5906,11 @@ static CYTHON_INLINE int __Pyx_PyInt_As_int(PyObject *x) {
 raise_overflow:
     PyErr_SetString(PyExc_OverflowError,
         "value too large to convert to int");
-    return (int) -1;
+    return -1;
 raise_neg_overflow:
     PyErr_SetString(PyExc_OverflowError,
         "can't convert negative value to int");
-    return (int) -1;
+    return -1;
 }
 
 /* CIntToPy */
@@ -5990,14 +5919,15 @@ static CYTHON_INLINE PyObject* __Pyx_PyInt_From_int(int value) {
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wconversion"
 #endif
-    const int neg_one = (int) -1, const_zero = (int) 0;
+    const int neg_one = -1;
+    const int const_zero = 0;
 #ifdef __Pyx_HAS_GCC_DIAGNOSTIC
 #pragma GCC diagnostic pop
 #endif
     const int is_unsigned = neg_one > const_zero;
     if (is_unsigned) {
         if (sizeof(int) < sizeof(long)) {
-            return PyInt_FromLong((long) value);
+            return PyInt_FromLong(value);
         } else if (sizeof(int) <= sizeof(unsigned long)) {
             return PyLong_FromUnsignedLong((unsigned long) value);
 #ifdef HAVE_LONG_LONG
@@ -6007,7 +5937,7 @@ static CYTHON_INLINE PyObject* __Pyx_PyInt_From_int(int value) {
         }
     } else {
         if (sizeof(int) <= sizeof(long)) {
-            return PyInt_FromLong((long) value);
+            return PyInt_FromLong(value);
 #ifdef HAVE_LONG_LONG
         } else if (sizeof(int) <= sizeof(PY_LONG_LONG)) {
             return PyLong_FromLongLong((PY_LONG_LONG) value);
@@ -6021,8 +5951,12 @@ static CYTHON_INLINE PyObject* __Pyx_PyInt_From_int(int value) {
         return _PyLong_FromByteArray(bytes, sizeof(int),
                                      little, !is_unsigned);
 #else
-        PyObject *from_bytes, *result = NULL;
-        PyObject *py_bytes = NULL, *arg_tuple = NULL, *kwds = NULL, *order_str = NULL;
+        PyObject *from_bytes;
+        PyObject *result = NULL;
+        PyObject *py_bytes = NULL;
+        PyObject *arg_tuple = NULL;
+        PyObject *kwds = NULL;
+        PyObject *order_str = NULL;
         from_bytes = PyObject_GetAttrString((PyObject*)&PyLong_Type, "from_bytes");
         if (!from_bytes) return NULL;
         py_bytes = PyBytes_FromStringAndSize((char*)bytes, sizeof(int));
@@ -6070,14 +6004,15 @@ static CYTHON_INLINE PyObject* __Pyx_PyInt_From_long(long value) {
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wconversion"
 #endif
-    const long neg_one = (long) -1, const_zero = (long) 0;
+    const long neg_one = -1;
+    const long const_zero = 0;
 #ifdef __Pyx_HAS_GCC_DIAGNOSTIC
 #pragma GCC diagnostic pop
 #endif
     const int is_unsigned = neg_one > const_zero;
     if (is_unsigned) {
         if (sizeof(long) < sizeof(long)) {
-            return PyInt_FromLong((long) value);
+            return PyInt_FromLong(value);
         } else if (sizeof(long) <= sizeof(unsigned long)) {
             return PyLong_FromUnsignedLong((unsigned long) value);
 #ifdef HAVE_LONG_LONG
@@ -6087,7 +6022,7 @@ static CYTHON_INLINE PyObject* __Pyx_PyInt_From_long(long value) {
         }
     } else {
         if (sizeof(long) <= sizeof(long)) {
-            return PyInt_FromLong((long) value);
+            return PyInt_FromLong(value);
 #ifdef HAVE_LONG_LONG
         } else if (sizeof(long) <= sizeof(PY_LONG_LONG)) {
             return PyLong_FromLongLong((PY_LONG_LONG) value);
@@ -6101,8 +6036,12 @@ static CYTHON_INLINE PyObject* __Pyx_PyInt_From_long(long value) {
         return _PyLong_FromByteArray(bytes, sizeof(long),
                                      little, !is_unsigned);
 #else
-        PyObject *from_bytes, *result = NULL;
-        PyObject *py_bytes = NULL, *arg_tuple = NULL, *kwds = NULL, *order_str = NULL;
+        PyObject *from_bytes;
+        PyObject *result = NULL;
+        PyObject *py_bytes = NULL;
+        PyObject *arg_tuple = NULL;
+        PyObject *kwds = NULL;
+        PyObject *order_str = NULL;
         from_bytes = PyObject_GetAttrString((PyObject*)&PyLong_Type, "from_bytes");
         if (!from_bytes) return NULL;
         py_bytes = PyBytes_FromStringAndSize((char*)bytes, sizeof(long));
@@ -6134,7 +6073,8 @@ static CYTHON_INLINE long __Pyx_PyInt_As_long(PyObject *x) {
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wconversion"
 #endif
-    const long neg_one = (long) -1, const_zero = (long) 0;
+    const long neg_one = -1;
+    const long const_zero = 0;
 #ifdef __Pyx_HAS_GCC_DIAGNOSTIC
 #pragma GCC diagnostic pop
 #endif
@@ -6201,15 +6141,15 @@ static CYTHON_INLINE long __Pyx_PyInt_As_long(PyObject *x) {
             {
                 int result = PyObject_RichCompareBool(x, Py_False, Py_LT);
                 if (unlikely(result < 0))
-                    return (long) -1;
+                    return -1;
                 if (unlikely(result == 1))
                     goto raise_neg_overflow;
             }
 #endif
-            if ((sizeof(long) <= sizeof(unsigned long))) {
+            if (sizeof(long) <= sizeof(unsigned long)) {
                 __PYX_VERIFY_RETURN_INT_EXC(long, unsigned long, PyLong_AsUnsignedLong(x))
 #ifdef HAVE_LONG_LONG
-            } else if ((sizeof(long) <= sizeof(unsigned PY_LONG_LONG))) {
+            } else if (sizeof(long) <= sizeof(unsigned PY_LONG_LONG)) {
                 __PYX_VERIFY_RETURN_INT_EXC(long, unsigned PY_LONG_LONG, PyLong_AsUnsignedLongLong(x))
 #endif
             }
@@ -6278,10 +6218,10 @@ static CYTHON_INLINE long __Pyx_PyInt_As_long(PyObject *x) {
                 }
             }
 #endif
-            if ((sizeof(long) <= sizeof(long))) {
+            if (sizeof(long) <= sizeof(long)) {
                 __PYX_VERIFY_RETURN_INT_EXC(long, long, PyLong_AsLong(x))
 #ifdef HAVE_LONG_LONG
-            } else if ((sizeof(long) <= sizeof(PY_LONG_LONG))) {
+            } else if (sizeof(long) <= sizeof(PY_LONG_LONG)) {
                 __PYX_VERIFY_RETURN_INT_EXC(long, PY_LONG_LONG, PyLong_AsLongLong(x))
 #endif
             }
@@ -6305,8 +6245,12 @@ static CYTHON_INLINE long __Pyx_PyInt_As_long(PyObject *x) {
                                            bytes, sizeof(val),
                                            is_little, !is_unsigned);
 #else
-                PyObject *stepval = NULL, *mask = NULL, *shift = NULL;
-                int bits, remaining_bits, is_negative = 0;
+                PyObject *stepval = NULL;
+                PyObject *mask = NULL;
+                PyObject *shift = NULL;
+                int bits;
+                int remaining_bits;
+                int is_negative = 0;
                 long idigit;
                 int chunk_size = (sizeof(long) < 8) ? 30 : 62;
                 if (unlikely(!PyLong_CheckExact(v))) {
@@ -6314,17 +6258,17 @@ static CYTHON_INLINE long __Pyx_PyInt_As_long(PyObject *x) {
                     v = PyNumber_Long(v);
                     assert(PyLong_CheckExact(v));
                     Py_DECREF(tmp);
-                    if (unlikely(!v)) return (long) -1;
+                    if (unlikely(!v)) return -1;
                 }
 #if CYTHON_COMPILING_IN_LIMITED_API && PY_VERSION_HEX < 0x030B0000
                 if (Py_SIZE(x) == 0)
-                    return (long) 0;
+                    return 0;
                 is_negative = Py_SIZE(x) < 0;
 #else
                 {
                     int result = PyObject_RichCompareBool(x, Py_False, Py_LT);
                     if (unlikely(result < 0))
-                        return (long) -1;
+                        return -1;
                     is_negative = result == 1;
                 }
 #endif
@@ -6333,7 +6277,7 @@ static CYTHON_INLINE long __Pyx_PyInt_As_long(PyObject *x) {
                 } else if (is_negative) {
                     stepval = PyNumber_Invert(v);
                     if (unlikely(!stepval))
-                        return (long) -1;
+                        return -1;
                 } else {
                     stepval = __Pyx_NewRef(v);
                 }
@@ -6341,7 +6285,8 @@ static CYTHON_INLINE long __Pyx_PyInt_As_long(PyObject *x) {
                 mask = PyLong_FromLong((1L << chunk_size) - 1); if (unlikely(!mask)) goto done;
                 shift = PyLong_FromLong(chunk_size); if (unlikely(!shift)) goto done;
                 for (bits = 0; bits < (int) sizeof(long) * 8 - chunk_size; bits += chunk_size) {
-                    PyObject *tmp, *digit;
+                    PyObject *tmp;
+                    PyObject *digit;
                     digit = PyNumber_And(stepval, mask);
                     if (unlikely(!digit)) goto done;
                     idigit = PyLong_AsLong(digit);
@@ -6350,7 +6295,7 @@ static CYTHON_INLINE long __Pyx_PyInt_As_long(PyObject *x) {
                     tmp = PyNumber_Rshift(stepval, shift);
                     if (unlikely(!tmp)) goto done;
                     Py_DECREF(stepval); stepval = tmp;
-                    val |= ((long) idigit) << bits;
+                    val |= idigit << bits;
                     #if CYTHON_COMPILING_IN_LIMITED_API && PY_VERSION_HEX < 0x030B0000
                     if (Py_SIZE(stepval) == 0)
                         goto unpacking_done;
@@ -6361,7 +6306,7 @@ static CYTHON_INLINE long __Pyx_PyInt_As_long(PyObject *x) {
                 remaining_bits = ((int) sizeof(long) * 8) - bits - (is_unsigned ? 0 : 1);
                 if (unlikely(idigit >= (1L << remaining_bits)))
                     goto raise_overflow;
-                val |= ((long) idigit) << bits;
+                val |= idigit << bits;
             #if CYTHON_COMPILING_IN_LIMITED_API && PY_VERSION_HEX < 0x030B0000
             unpacking_done:
             #endif
@@ -6381,12 +6326,12 @@ static CYTHON_INLINE long __Pyx_PyInt_As_long(PyObject *x) {
                 if (likely(!ret))
                     return val;
             }
-            return (long) -1;
+            return -1;
         }
     } else {
         long val;
         PyObject *tmp = __Pyx_PyNumber_IntOrLong(x);
-        if (!tmp) return (long) -1;
+        if (!tmp) return -1;
         val = __Pyx_PyInt_As_long(tmp);
         Py_DECREF(tmp);
         return val;
@@ -6394,11 +6339,11 @@ static CYTHON_INLINE long __Pyx_PyInt_As_long(PyObject *x) {
 raise_overflow:
     PyErr_SetString(PyExc_OverflowError,
         "value too large to convert to long");
-    return (long) -1;
+    return -1;
 raise_neg_overflow:
     PyErr_SetString(PyExc_OverflowError,
         "can't convert negative value to long");
-    return (long) -1;
+    return -1;
 }
 
 /* FastTypeChecks */
@@ -6557,7 +6502,7 @@ static int __Pyx_check_binary_version(unsigned long ct_version, unsigned long rt
                       "runtime version %d.%d",
                        (int) (ct_version >> 24), (int) ((ct_version >> 16) & 0xFF),
                        __Pyx_MODULE_NAME,
-                       (allow_newer) ? "was newer than" : "does not match",
+                       allow_newer ? "was newer than" : "does not match",
                        (int) (rt_version >> 24), (int) ((rt_version >> 16) & 0xFF)
        );
         return PyErr_WarnEx(NULL, message, 1);
@@ -6607,8 +6552,8 @@ static int __Pyx_InitStrings(__Pyx_StringTabEntry *t) {
     return 0;
 }
 
-#include <string.h>
 static CYTHON_INLINE Py_ssize_t __Pyx_ssize_strlen(const char *s) {
+    s[sizeof(s) - 1] = 0;
     size_t len = strlen(s);
     if (unlikely(len > (size_t) PY_SSIZE_T_MAX)) {
         PyErr_SetString(PyExc_OverflowError, "byte string is too long");
@@ -6842,7 +6787,7 @@ static CYTHON_INLINE Py_ssize_t __Pyx_PyIndex_AsSsize_t(PyObject* b) {
 }
 static CYTHON_INLINE Py_hash_t __Pyx_PyIndex_AsHash_t(PyObject* o) {
   if (sizeof(Py_hash_t) == sizeof(Py_ssize_t)) {
-    return (Py_hash_t) __Pyx_PyIndex_AsSsize_t(o);
+    return __Pyx_PyIndex_AsSsize_t(o);
 #if PY_MAJOR_VERSION < 3
   } else if (likely(PyInt_CheckExact(o))) {
     return PyInt_AS_LONG(o);

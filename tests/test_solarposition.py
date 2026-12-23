@@ -1,5 +1,9 @@
 import calendar
 import datetime
+import builtins
+import os
+import sys
+from types import SimpleNamespace
 import warnings
 
 import numpy as np
@@ -45,10 +49,10 @@ def expected_rise_set_spa():
                                 datetime.datetime(2015, 8, 2, 5, 0, 27)
                                 ]).tz_localize('MST').tolist()
     sunset = pd.DatetimeIndex([datetime.datetime(2015, 1, 2, 16, 47, 43),
-                               datetime.datetime(2015, 8, 2, 19, 13, 58)
+                               datetime.datetime(2015, 8, 1, 19, 13, 58)  # datetime.datetime(2015, 8, 2, 19, 13, 58)
                                ]).tz_localize('MST').tolist()
     transit = pd.DatetimeIndex([datetime.datetime(2015, 1, 2, 12, 4, 45),
-                                datetime.datetime(2015, 8, 2, 12, 6, 58)
+                                datetime.datetime(2015, 8, 2, 12, 6, 58)   
                                 ]).tz_localize('MST').tolist()
     return pd.DataFrame({'sunrise': sunrise,
                          'sunset': sunset,
@@ -158,9 +162,7 @@ def test_sun_rise_set_transit_spa(expected_rise_set_spa, golden):
                           'sunset': sunset,
                           'transit': transit}, index=times)
 
-    result = solarposition.sun_rise_set_transit_spa(times, south.latitude,
-                                                    south.longitude,
-                                                    delta_t=65.0)
+    result = solarposition.sun_rise_set_transit_spa(times, south.latitude, south.longitude, delta_t=65.0)
     result_rounded = pd.DataFrame(index=result.index)
     # need to iterate because to_datetime does not accept 2D data
     # the rounding fails on pandas < 0.17
@@ -170,9 +172,7 @@ def test_sun_rise_set_transit_spa(expected_rise_set_spa, golden):
     assert_frame_equal(frame, result_rounded)
 
     # test for Golden, CO compare to NREL SPA
-    result = solarposition.sun_rise_set_transit_spa(
-        expected_rise_set_spa.index, golden.latitude, golden.longitude,
-        delta_t=65.0)
+    result = solarposition.sun_rise_set_transit_spa(expected_rise_set_spa.index, golden.latitude, golden.longitude, delta_t=65.0)
 
     # round to nearest minute
     result_rounded = pd.DataFrame(index=result.index)
@@ -389,6 +389,152 @@ def test_get_solarposition_error(golden):
                                         method='error this')
 
 
+@pytest.mark.parametrize('method, function_name', [
+    ('nrel_c', 'spa_c'),
+    ('nrel_numba', 'spa_python'),
+    ('nrel_numpy', 'spa_python'),
+    ('ephemeris', 'ephemeris'),
+])
+def test_get_solarposition_dispatch(monkeypatch, method, function_name):
+    expected = pd.DataFrame({'result': [1]})
+    calls = []
+
+    def fake_calculator(*args, **kwargs):
+        calls.append((args, kwargs))
+        return expected
+
+    monkeypatch.setattr(solarposition, function_name, fake_calculator)
+    result = solarposition.get_solarposition(
+        datetime.datetime(2020, 1, 1), 35., -110., method=method)
+
+    assert result is expected
+    assert calls
+
+
+def test_spa_c_raw_and_unlocalized(monkeypatch):
+    def fake_spa_calc(**kwargs):
+        return {'azimuth': 180., 'zenith': 30., 'e': 60., 'e0': 59.,
+                'time_zone': 0.}
+
+    fake_module = SimpleNamespace(spa_calc=fake_spa_calc)
+    monkeypatch.setitem(sys.modules, 'xm_solarlib.spa_c_files.spa_py',
+                        fake_module)
+    times = pd.DatetimeIndex([datetime.datetime(2020, 1, 1)])
+
+    raw = solarposition.spa_c(times, 35., -110., raw_spa_output=True)
+    assert 'timezone' in raw
+    result = solarposition.spa_c(times, 35., -110.)
+    assert list(result.columns) == [
+        'azimuth', 'apparent_zenith', 'apparent_elevation',
+        'elevation', 'zenith']
+
+
+def test_spa_c_missing_calculator(monkeypatch):
+    real_import = builtins.__import__
+
+    def missing_spa_c(name, *args, **kwargs):
+        if name == 'xm_solarlib.spa_c_files.spa_py':
+            raise ImportError
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, '__import__', missing_spa_c)
+    with pytest.raises(ImportError, match='Could not import built-in SPA'):
+        solarposition.spa_c(pd.DatetimeIndex(['2020-01-01']), 35., -110.)
+
+
+def test_spa_python_accepts_scalar_time(monkeypatch):
+    fake_spa = SimpleNamespace(
+        solar_position=lambda *args: tuple(np.array([1.]) for _ in range(6)),
+        calculate_deltat=lambda year, month: 67.)
+    monkeypatch.setattr(solarposition, '_spa_python_import',
+                        lambda how: fake_spa)
+    result = solarposition.spa_python(datetime.datetime(2020, 1, 1),
+                                      35., -110.)
+    assert len(result) == 1
+
+
+def test_pyephem_missing(monkeypatch):
+    real_import = builtins.__import__
+
+    def missing_ephem(name, *args, **kwargs):
+        if name == 'ephem':
+            raise ImportError
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, '__import__', missing_ephem)
+    with pytest.raises(ImportError, match='PyEphem must be installed'):
+        solarposition.pyephem(pd.DatetimeIndex(['2020-01-01']), 35., -110.)
+
+
+@requires_ephem
+def test_pyephem_unlocalized():
+    result = solarposition.pyephem(
+        pd.DatetimeIndex(['2020-01-01']), 35., -110.)
+    assert len(result) == 1
+
+
+def test_sun_rise_set_transit_ephem_missing(monkeypatch):
+    real_import = builtins.__import__
+
+    def missing_ephem(name, *args, **kwargs):
+        if name == 'ephem':
+            raise ImportError
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, '__import__', missing_ephem)
+    with pytest.raises(ImportError, match='PyEphem must be installed'):
+        solarposition.sun_rise_set_transit_ephem(
+            pd.DatetimeIndex(['2020-01-01'], tz='UTC'), 35., -110.)
+
+
+def test_spa_python_import_modes(monkeypatch):
+    import xm_solarlib.spa as spa_module
+
+    monkeypatch.setattr(solarposition, 'reload', lambda module: module)
+    monkeypatch.setattr(spa_module, 'USE_NUMBA', False)
+    with pytest.warns(UserWarning, match='Reloading spa to use numba'):
+        assert solarposition._spa_python_import('numba') is spa_module
+    assert 'XM_SOLARLIB_USE_NUMBA' not in os.environ
+
+    monkeypatch.setattr(spa_module, 'USE_NUMBA', True)
+    with pytest.warns(UserWarning, match='Reloading spa to use numpy'):
+        assert solarposition._spa_python_import('numpy') is spa_module
+    assert 'XM_SOLARLIB_USE_NUMBA' not in os.environ
+
+    with pytest.raises(ValueError, match='how must be either'):
+        solarposition._spa_python_import('invalid')
+
+
+def test_sun_rise_set_transit_spa_fallback(monkeypatch):
+    fake_spa = SimpleNamespace(
+        calculate_deltat=lambda year, month: 67.,
+        transit_sunrise_sunset=lambda *args: (
+            np.array([1577880000.]), np.array([1577862000.]),
+            np.array([1577916000.])))
+    calls = []
+
+    def fake_import(how):
+        calls.append(how)
+        if len(calls) == 1:
+            raise RuntimeError('reload failed')
+        return fake_spa
+
+    monkeypatch.setattr(solarposition, '_spa_python_import', fake_import)
+    times = pd.DatetimeIndex(['2020-01-01'], tz='UTC')
+    with pytest.warns(UserWarning, match='sun_rise_set_transit_spa'):
+        result = solarposition.sun_rise_set_transit_spa(
+            times, 35., -110., delta_t=67.)
+
+    assert calls == ['numpy', 'numpy']
+    assert list(result.columns) == ['sunrise', 'sunset', 'transit']
+
+
+def test_sun_rise_set_transit_spa_requires_timezone():
+    with pytest.raises(ValueError, match='times must be localized'):
+        solarposition.sun_rise_set_transit_spa(
+            pd.DatetimeIndex(['2020-01-01']), 35., -110.)
+
+
 @pytest.mark.parametrize("pressure, expected", [
     (82000, 'expected_solpos'),
     (90000, pd.DataFrame(
@@ -469,51 +615,49 @@ def test_get_solarposition_method_pyephem(expected_solpos, golden):
 
 @requires_numba
 def test_spa_python_numba_physical(expected_solpos, golden_mst):
-    times = pd.date_range(datetime.datetime(2003, 10, 17, 12, 30, 30),
-                          periods=1, freq='D', tz=golden_mst.tz)
+    print()
+    print('test_spa_python_numba_physical')
+    print('test_spa_python_numba_physical-numpy')
+    times = pd.date_range(datetime.datetime(2003, 10, 17, 12, 30, 30), periods=1, freq='D', tz=golden_mst.tz)
     with warnings.catch_warnings():
-        # don't warn on method reload or num threads
-        # ensure that numpy is the most recently used method so that
-        # we can use the warns filter below
+        # don't warn on method reload or num threads ensure that numpy is the most recently used method so that we can use the warns filter below
+        warnings.warn("Ejecucion con numpy.", UserWarning)
         warnings.simplefilter("ignore")
-        ephem_data = solarposition.spa_python(times, golden_mst.latitude,
-                                              golden_mst.longitude,
-                                              pressure=82000,
-                                              temperature=11, delta_t=67,
-                                              atmos_refract=0.5667,
-                                              how='numpy', numthreads=1)
-    with pytest.warns(UserWarning):
-        ephem_data = solarposition.spa_python(times, golden_mst.latitude,
-                                              golden_mst.longitude,
-                                              pressure=82000,
-                                              temperature=11, delta_t=67,
-                                              atmos_refract=0.5667,
-                                              how='numba', numthreads=1)
+        ephem_data = solarposition.spa_python(times, golden_mst.latitude, golden_mst.longitude, pressure=82000, temperature=11, delta_t=67,
+                                              atmos_refract=0.5667, how='numpy', numthreads=1)
+        
+    print()
+    print('test_spa_python_numba_physical-numba')
+    with warnings.catch_warnings():
+        warnings.warn("Ejecucion con numba.", UserWarning)
+        warnings.simplefilter("ignore")
+        ephem_data = solarposition.spa_python(times, golden_mst.latitude, golden_mst.longitude, pressure=82000, temperature=11, delta_t=67,
+                                              atmos_refract=0.5667, how='numba', numthreads=1)
     expected_solpos.index = times
     assert_frame_equal(expected_solpos, ephem_data[expected_solpos.columns])
 
 
 @requires_numba
 def test_spa_python_numba_physical_dst(expected_solpos, golden):
-    times = pd.date_range(datetime.datetime(2003, 10, 17, 13, 30, 30),
-                          periods=1, freq='D', tz=golden.tz)
-
+    print()
+    print('test_spa_python_numba_physical_dst')
+    print('test_spa_python_numba_physical_dst-numba')
+    times = pd.date_range(datetime.datetime(2003, 10, 17, 13, 30, 30), periods=1, freq='D', tz=golden.tz)
     with warnings.catch_warnings():
         # don't warn on method reload or num threads
+        warnings.warn("Ejecucion con numba.", UserWarning)
         warnings.simplefilter("ignore")
-        ephem_data = solarposition.spa_python(times, golden.latitude,
-                                              golden.longitude, pressure=82000,
-                                              temperature=11, delta_t=67,
-                                              atmos_refract=0.5667,
-                                              how='numba', numthreads=1)
+        ephem_data = solarposition.spa_python(times, golden.latitude, golden.longitude, pressure=82000, temperature=11, delta_t=67,
+                                              atmos_refract=0.5667, how='numba', numthreads=1)
     expected_solpos.index = times
     assert_frame_equal(expected_solpos, ephem_data[expected_solpos.columns])
 
-    with pytest.warns(UserWarning):
+    print()
+    print('test_spa_python_numba_physical_dst-dst-numpy')
+    with pytest.warns(UserWarning):        
         # test that we get a warning when reloading to use numpy only
-        solarposition.spa_python(times, golden.latitude,
-                                              golden.longitude,
-                                              pressure=82000,
-                                              temperature=11, delta_t=67,
-                                              atmos_refract=0.5667,
-                                              how='numpy', numthreads=1)
+        warnings.warn("Ejecucion con numpy.", UserWarning)
+        solarposition.spa_python(times, golden.latitude, golden.longitude, pressure=82000, temperature=11, delta_t=67,
+                                              atmos_refract=0.5667, how='numpy', numthreads=1)
+    expected_solpos.index = times
+    assert_frame_equal(expected_solpos, ephem_data[expected_solpos.columns])

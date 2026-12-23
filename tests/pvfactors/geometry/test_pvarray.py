@@ -31,14 +31,14 @@ def test_plot_ordered_pvarray():
 
         # Plot simple ordered pv array
         ordered_pvarray = OrderedPVArray.fit_from_dict_of_scalars(params)
-        f, ax = plt.subplots()
+        _, ax = plt.subplots()
         ordered_pvarray.plot_at_idx(0, ax)
 
         # Plot discretized ordered pv array
         params.update({'cut': {0: {'front': 5}, 1: {'back': 3}},
                        'surface_azimuth': 270.})  # point left
         ordered_pvarray = OrderedPVArray.fit_from_dict_of_scalars(params)
-        f, ax = plt.subplots()
+        _, ax = plt.subplots()
         ordered_pvarray.plot_at_idx(0, ax)
 
 

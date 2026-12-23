@@ -6,9 +6,9 @@ Este módulo contiene la clase Location (Ubicación).
 
 import os
 import datetime
+from zoneinfo import ZoneInfo
 
 import pandas as pd
-import pytz
 import h5py
 
 from xm_solarlib import solarposition, clearsky, atmosphere, irradiance
@@ -58,16 +58,19 @@ class Location:
 
         if isinstance(tz, str):
             self.tz = tz
-            self.pytz = pytz.timezone(tz)
+            self.pytz = ZoneInfo(tz)
         elif isinstance(tz, datetime.timezone):
             self.tz = 'UTC'
-            self.pytz = pytz.UTC
+            self.pytz = datetime.timezone.utc
+        elif isinstance(tz, ZoneInfo):
+            self.tz = tz.key
+            self.pytz = tz
         elif isinstance(tz, datetime.tzinfo):
             self.tz = tz.zone
             self.pytz = tz
         elif isinstance(tz, (int, float)):
             self.tz = tz
-            self.pytz = pytz.FixedOffset(tz*60)
+            self.pytz = datetime.timezone(datetime.timedelta(minutes=tz*60))
         else:
             raise TypeError('Invalid tz specification')
 
@@ -83,8 +86,7 @@ class Location:
     @classmethod
     def from_tmy(cls, tmy_metadata, tmy_data=None, **kwargs):
         """
-        Crea un objeto basado en un diccionario de metadatos
-        desde lectores de datos tmy2 o tmy3.
+        Crea un objeto basado en un diccionario de metadatos desde lectores de datos tmy2 o tmy3.
 
         Parámetros
         ----------
@@ -114,8 +116,7 @@ class Location:
         tz = tmy_metadata['TZ']
         altitude = tmy_metadata['altitude']
 
-        new_object = cls(latitude, longitude, tz=tz, altitude=altitude,
-                         name=name, **kwargs)
+        new_object = cls(latitude, longitude, tz=tz, altitude=altitude, name=name, **kwargs)
 
         # No estamos seguros de si esto debe asignarse independientemente de la entrada.
         if tmy_data is not None:
@@ -264,8 +265,7 @@ class Location:
 
         return cs
 
-    def get_airmass(self, times=None, solar_position=None,
-                    model='kastenyoung1989'):
+    def get_airmass(self, times=None, solar_position=None, model='kastenyoung1989'):
         """
         Calcula la masa de aire relativa y absoluta.
 

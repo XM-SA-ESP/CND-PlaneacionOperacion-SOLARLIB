@@ -251,43 +251,6 @@ class IsotropicOrdered(BaseModel):
                      'direct_absorbed': self.faoi_back['direct']
                      * self.direct['back_shaded_pvrow']})
 
-    def get_full_modeling_vectors(self, pvarray, idx):
-        """Obtener los vectores de modelado utilizados en cálculos matriciales de matemáticas.
-         modelo.
-
-         Parámetros
-         ----------
-         pvarray: objeto de matriz fotovoltaica
-             Conjunto fotovoltaico sobre el que se aplicarán los valores de irradiancia calculados
-         idx: int, opcional
-             Índice de los valores de irradiancia a aplicar al campo fotovoltaico (en el
-             valores completos de la serie temporal)
-
-         Devoluciones
-         -------
-         irradiance_vec: matriz numerosa
-             Lista de valores resumidos de irradiancia no reflectante para todas las superficies
-             y cielo
-         rho_vec: matriz numerosa
-             Lista de valores de reflectividad para todas las superficies y el cielo.
-         invrho_vec: matriz numerosa
-             Lista de reflectividad inversa para todas las superficies y el cielo.
-         total_perez_vec: matriz numerosa
-             Lista de valores de irradiancia transpuesta total de Pérez para todas las superficies
-             y cielo
-         """
-        # Sum up the necessary parameters to form the irradiance vector
-        irradiance_vec, rho_vec, inv_rho_vec, total_perez_vec = \
-            self.get_modeling_vectors(pvarray)
-        # Add sky values
-        irradiance_vec.append(self.isotropic_luminance[idx])
-        total_perez_vec.append(self.isotropic_luminance[idx])
-        rho_vec.append(SKY_REFLECTIVITY_DUMMY)
-        inv_rho_vec.append(SKY_REFLECTIVITY_DUMMY)
-
-        return np.array(irradiance_vec), np.array(rho_vec), \
-            np.array(inv_rho_vec), np.array(total_perez_vec)
-
     def get_full_ts_modeling_vectors(self, pvarray):
         """Obtener los vectores de modelado utilizados en los cálculos matriciales de
          el modelo matemático, incluidos los valores del cielo.
@@ -744,43 +707,6 @@ class HybridPerezOrdered(BaseModel):
                     'horizon_absorbed': self.faoi_back['horizon']
                     * self.horizon['back_pvrow']
                     * (1. - hor_shd_pct_shaded / 100.)})
-
-    def get_full_modeling_vectors(self, pvarray, idx):
-        """Obtener los vectores de modelado utilizados en cálculos matriciales de matemáticas.
-         modelo.
-
-         Parámetros
-         ----------
-         pvarray: objeto de matriz fotovoltaica
-             Conjunto fotovoltaico sobre el que se aplicarán los valores de irradiancia calculados
-         idx: int, opcional
-             Índice de los valores de irradiancia a aplicar al campo fotovoltaico (en el
-             valores completos de la serie temporal)
-
-         Devoluciones
-         -------
-         irradiance_vec: matriz numerosa
-             Lista de valores resumidos de irradiancia no reflectante para todas las superficies
-             y cielo
-         rho_vec: matriz numerosa
-             Lista de valores de reflectividad para todas las superficies y el cielo.
-         invrho_vec: matriz numerosa
-             Lista de reflectividad inversa para todas las superficies y el cielo.
-         total_perez_vec: matriz numerosa
-             Lista de valores de irradiancia transpuesta total de Pérez para todas las superficies
-             y cielo
-         """
-
-        # Sum up the necessary parameters to form the irradiance vector
-        irradiance_vec, rho_vec, inv_rho_vec, total_perez_vec = self.get_modeling_vectors(pvarray)
-        # Add sky values
-        irradiance_vec.append(self.isotropic_luminance[idx])
-        total_perez_vec.append(self.isotropic_luminance[idx])
-        rho_vec.append(SKY_REFLECTIVITY_DUMMY)
-        inv_rho_vec.append(SKY_REFLECTIVITY_DUMMY)
-
-        return np.array(irradiance_vec), np.array(rho_vec), \
-            np.array(inv_rho_vec), np.array(total_perez_vec)
 
     def get_full_ts_modeling_vectors(self, pvarray):
         """Obtener los vectores de modelado utilizados en los cálculos matriciales de

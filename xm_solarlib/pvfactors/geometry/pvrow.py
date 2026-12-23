@@ -2,6 +2,7 @@ import numpy as np
 from xm_solarlib.pvfactors.config import COLOR_DIC
 from xm_solarlib.pvfactors.geometry.base import PVSegment, BaseSide, _coords_from_center_tilt_length
 from xm_solarlib.pvfactors.geometry.timeseries import TsShadeCollection, TsLineCoords, TsSurface
+from xm_solarlib.pvfactors.geometry._shapely_compat import ShapelyGeometryProxy, unwrap_geometry
 from xm_solarlib.tools import cosd, sind
 from shapely.geometry import LineString, GeometryCollection
 
@@ -229,7 +230,7 @@ class TsSide(object):
         x_center, y_center = xy_center
         radius = width / 2.
         segment_length = width / cut
-        is_not_flat = rotation_vec != 0.
+        is_not_flat = ~np.isclose(rotation_vec, 0.0, rtol=1e-09, atol=1e-09)
 
         # Calculate coords of shading point
         r_shade = radius - shaded_length
@@ -654,7 +655,7 @@ class PVRowSide(BaseSide):
      constituyen un lado de una fila PV: un lado de la fila PV también puede ser
      "discretizado" en múltiples segmentos"""
 
-    def __init__(self, list_segments=[]):
+    def __init__(self, list_segments=None):
         """Inicializar PVRowSide usando su clase base
          :py:clase:`pvfactors.geometry.base.BaseSide`
 
@@ -663,13 +664,15 @@ class PVRowSide(BaseSide):
          list_segments: lista de :py:class:`~pvfactors.geometry.base.PVSegment`
              Lista de segmentos fotovoltaicos para el lado de la fila fotovoltaica.
          """
+        if list_segments is None:
+            list_segments = []
         super(PVRowSide, self).__init__(list_segments)
 
 
-class PVRow(GeometryCollection):
+class PVRow(ShapelyGeometryProxy):
     """Una fila PV está formada por dos lados de la fila PV, uno frontal y otro posterior."""
 
-    def __init__(self, front_side=PVRowSide(), back_side=PVRowSide(),
+    def __init__(self, front_side=None, back_side=None,
                  index=None, original_linestring=None):
         """Inicializar fila PV.
 
@@ -686,12 +689,22 @@ class PVRow(GeometryCollection):
              (Predeterminado = Ninguno)
 
          """
+        if front_side is None:
+            front_side = PVRowSide()
+        if back_side is None:
+            back_side = PVRowSide()
         self.front = front_side
         self.back = back_side
         self.index = index
         self.original_linestring = original_linestring
         self._all_surfaces = None
-        super(PVRow, self).__init__([self.front, self.back])
+
+    @property
+    def _geom(self):
+        """Geometría de Shapely combinada de los lados frontal y posterior.
+        Se recalcula en cada acceso porque ambos lados son mutables."""
+        return GeometryCollection(
+            [unwrap_geometry(self.front), unwrap_geometry(self.back)])
 
     @classmethod
     def from_linestring_coords(cls, coords, shaded=False, normal_vector=None,
@@ -813,14 +826,14 @@ class PVRow(GeometryCollection):
     @property
     def highest_point(self):
         """Punto más alto de la fila PV."""
-        b1, b2 = self.boundary
+        b1, b2 = self.boundary.geoms
         highest_point = b1 if b1.y > b2.y else b2
         return highest_point
 
     @property
     def lowest_point(self):
         """Punto más bajo de la fila PV."""
-        b1, b2 = self.boundary
+        b1, b2 = self.boundary.geoms
         lowest_point = b1 if b1.y < b2.y else b2
         return lowest_point
 

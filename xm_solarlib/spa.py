@@ -6,9 +6,7 @@
 import os
 import threading
 import warnings
-
 import numpy as np
-
 
 # Este bloque es una forma de utilizar una variable de entorno para alternar
 # entre compilar las funciones con numba o simplemente usar numpy.
@@ -18,21 +16,19 @@ def nocompile(*args, **kwargs):
 
 if os.getenv('XM_SOLARLIB_USE_NUMBA', '0') != '0':
     try:
-        from numba import jit, __version__
+        from numba import jit, __version__, types
     except ImportError:
-        warnings.warn('Could not import numba, falling back to numpy ' +
-                      'calculation')
+        warnings.warn('Could not import numba, falling back to numpy calculation')
         jcompile = nocompile
         USE_NUMBA = False
     else:
         major, minor = __version__.split('.')[:2]
-        if int(major + minor) >= 17:
+        if int(major) + int(minor) >= 17:
             # Se necesita al menos numba >= 0.17.0
             jcompile = jit
             USE_NUMBA = True
         else:
-            warnings.warn('Numba version must be >= 0.17.0, falling back to ' +
-                          'numpy')
+            warnings.warn('Numba version must be >= 0.17.0, falling back to numpy')
             jcompile = nocompile
             USE_NUMBA = False
 else:
@@ -404,8 +400,7 @@ NUTATION_YTERM_ARRAY = np.array([
 ])
 
 
-@jcompile('float64(int64, int64, int64, int64, int64, int64, int64)',
-          nopython=True)
+@jcompile('float64(int64, int64, int64, int64, int64, int64, int64)', nopython=True)
 def julian_day_dt(year, month, day, hour, minute, second, microsecond):
     "Esta es la forma original de calcular el día juliano según el artículo de NREL. Sin embargo, es mucho más rápido convertirlo a tiempo Unix/época y luego a día juliano. Ten en cuenta que la fecha debe estar en UTC."
     if month <= 2:
@@ -555,11 +550,14 @@ def moon_ascending_longitude(julian_ephemeris_century):
     return x4
 
 
-@jcompile(
-    'void(float64, float64, float64, float64, float64, float64, float64[:])',
-    nopython=True)
-def longitude_obliquity_nutation(julian_ephemeris_century, x0, x1, x2, x3, x4,
-                                 out):
+@jcompile(nopython=True)
+def longitude_obliquity_nutation(julian_ephemeris_century, x0, x1, x2, x3, x4, out):
+    '''
+    Calcula la nutación en longitud y oblicuidad.
+    out: arreglo de 2 elementos, donde out[0] es la nutación en longitud (delta_psi) y out[1] es la nutación en oblicuidad (delta_eps).
+    Cambio: @jcompile('void(float64, float64, float64, float64, float64, float64, float64[:])', nopython=True)
+    Por: @jcompile(nopython=True)
+    '''    
     delta_psi_sum = 0.0
     delta_eps_sum = 0.0
     for row in range(NUTATION_YTERM_ARRAY.shape[0]):
@@ -587,8 +585,12 @@ def longitude_obliquity_nutation(julian_ephemeris_century, x0, x1, x2, x3, x4,
     out[1] = delta_eps
 
 
-@jcompile('float64(float64)', nopython=True)
+@jcompile(nopython=True)
 def mean_ecliptic_obliquity(julian_ephemeris_millennium):
+    '''
+    Removida la firma para que funciones para datos numericos y arreglos
+    Cambio: @jcompile('float64(float64)', nopython=True)
+    '''
     U = 1.0*julian_ephemeris_millennium/10
     e0 = (84381.448 - 4680.93 * U - 1.55 * U**2
           + 1999.25 * U**3 - 51.38 * U**4 - 249.67 * U**5
@@ -597,74 +599,302 @@ def mean_ecliptic_obliquity(julian_ephemeris_millennium):
     return e0
 
 
-@jcompile('float64(float64, float64)', nopython=True)
+@jcompile(nopython=True)
 def true_ecliptic_obliquity(mean_ecliptic_obliquity, obliquity_nutation):
+    '''Calcula la oblicuidad verdadera de la eclíptica.
+    Removida la firma para que funciones para datos numericos y arreglos
+    Cambio: @jcompile('float64(float64, float64)', nopython=True)
+    '''
     e0 = mean_ecliptic_obliquity
     deleps = obliquity_nutation
     e = e0*1.0/3600 + deleps
     return e
 
 
-@jcompile('float64(float64)', nopython=True)
+@jcompile(nopython=True)
 def aberration_correction(earth_radius_vector):
+    '''
+    Removida la firma para que funciones para datos numericos y arreglos
+    Cambio: @jcompile('float64(float64)', nopython=True)
+    '''
     deltau = -20.4898 / (3600 * earth_radius_vector)
     return deltau
 
 
-@jcompile('float64(float64, float64, float64)', nopython=True)
-def apparent_sun_longitude(geocentric_longitude, longitude_nutation,
-                           aberration_correction):
-    lamd = geocentric_longitude + longitude_nutation + aberration_correction
-    return lamd
+@jcompile(nopython=True)
+def apparent_sun_longitude(geocentric_longitude, longitude_nutation, aberration_correction):
+    '''Calcula la longitud aparente del Sol.
+    Removida la firma para que funciones para datos numericos y arreglos
+    Cambio: @jcompile('float64(float64, float64, float64)', nopython=True)
+    '''
+    return geocentric_longitude + longitude_nutation + aberration_correction
 
 
-@jcompile('float64(float64, float64)', nopython=True)
+@jcompile(nopython=True)
 def mean_sidereal_time(julian_day, julian_century):
-    v0 = (280.46061837 + 360.98564736629 * (julian_day - 2451545)
-          + 0.000387933 * julian_century**2 - julian_century**3 / 38710000)
+    '''
+    Removida la firma para que funciones para datos numericos y arreglos
+    Cambio: @jcompile('float64(float64, float64)', nopython=True)
+    '''
+    v0 = (280.46061837 + 360.98564736629 * (julian_day - 2451545) + 0.000387933 * julian_century**2 - julian_century**3 / 38710000)
     return v0 % 360.0
 
 
+@jcompile()
+def apparent_sidereal_time(mean_sidereal_time, longitude_nutation, true_ecliptic_obliquity):
+    '''Calcula el tiempo sideral aparente.
+    Creada tres versiones, porque la firma es diferente y falla por compilacion numba.
+    @jcompile('float64(float64, float64, float64)', nopython=True)
+    @jcompile('float64[:](float64, float64[:], float64[:])', nopython=True)
+    @jcompile('float64[:](float64[:], float64[:], float64[:])', nopython=True)
+    '''
+    if np.isscalar(mean_sidereal_time):
+        if np.isscalar(longitude_nutation):
+            return apparent_sidereal_time_scalar1(mean_sidereal_time, longitude_nutation, true_ecliptic_obliquity)
+        else:
+            return apparent_sidereal_time_scalar2(mean_sidereal_time, longitude_nutation, true_ecliptic_obliquity)
+    else:
+        return apparent_sidereal_time_array(mean_sidereal_time, longitude_nutation, true_ecliptic_obliquity)
+
+
 @jcompile('float64(float64, float64, float64)', nopython=True)
-def apparent_sidereal_time(mean_sidereal_time, longitude_nutation,
-                           true_ecliptic_obliquity):
-    v = mean_sidereal_time + longitude_nutation * np.cos(
-        np.radians(true_ecliptic_obliquity))
+def apparent_sidereal_time_scalar1(mean_sidereal_time, longitude_nutation, true_ecliptic_obliquity):
+    return (mean_sidereal_time + longitude_nutation * np.cos(np.radians(true_ecliptic_obliquity)))
+
+@jcompile('float64[:](float64, float64[:], float64[:])', nopython=True)
+def apparent_sidereal_time_scalar2(mean_sidereal_time, longitude_nutation, true_ecliptic_obliquity):
+    return (mean_sidereal_time + longitude_nutation * np.cos(np.radians(true_ecliptic_obliquity)))
+
+@jcompile('float64[:](float64[:], float64[:], float64[:])', nopython=True)
+def apparent_sidereal_time_array(mean_sidereal_time, longitude_nutation, true_ecliptic_obliquity):
+    """ # 2026-08-03 Adicionado ciclo, porque: np.radians, no acepta arreglos en esta version. 
+        v = np.zeros(len(mean_sidereal_time))
+        for i in range(len(mean_sidereal_time)):
+            v[i] = mean_sidereal_time[i] + longitude_nutation[i] * np.cos(np.radians(true_ecliptic_obliquity[i]))
+    """
+    v = mean_sidereal_time + longitude_nutation * np.cos(np.radians(true_ecliptic_obliquity))
     return v
 
 
+@jcompile()
+def geocentric_sun_right_ascension(apparent_sun_longitude, true_ecliptic_obliquity, geocentric_latitude):
+    '''Calcula la ascensión recta geocéntrica del Sol.
+    Creada tres versiones, porque la firma es diferente y falla por compilacion numba.
+    '''
+    if np.isscalar(apparent_sun_longitude):
+        return geocentric_sun_right_ascension_scalar(apparent_sun_longitude, true_ecliptic_obliquity, geocentric_latitude)
+    else:
+        if np.isscalar(geocentric_latitude):
+            return geocentric_sun_right_ascension_array2(apparent_sun_longitude, true_ecliptic_obliquity, geocentric_latitude)
+        else:
+            return geocentric_sun_right_ascension_array1(apparent_sun_longitude, true_ecliptic_obliquity, geocentric_latitude)
+
+
 @jcompile('float64(float64, float64, float64)', nopython=True)
-def geocentric_sun_right_ascension(apparent_sun_longitude,
-                                   true_ecliptic_obliquity,
-                                   geocentric_latitude):
+def geocentric_sun_right_ascension_scalar(apparent_sun_longitude, true_ecliptic_obliquity, geocentric_latitude):
     true_ecliptic_obliquity_rad = np.radians(true_ecliptic_obliquity)
     apparent_sun_longitude_rad = np.radians(apparent_sun_longitude)
 
-    num = (np.sin(apparent_sun_longitude_rad)
-           * np.cos(true_ecliptic_obliquity_rad)
-           - np.tan(np.radians(geocentric_latitude))
-           * np.sin(true_ecliptic_obliquity_rad))
-    alpha = np.degrees(np.arctan2(num, np.cos(apparent_sun_longitude_rad)))
-    return alpha % 360
+    num = (np.sin(apparent_sun_longitude_rad) * np.cos(true_ecliptic_obliquity_rad)
+            - np.tan(np.radians(geocentric_latitude)) * np.sin(true_ecliptic_obliquity_rad))
+    result = (np.degrees(np.arctan2(num, np.cos(apparent_sun_longitude_rad)))) % 360
+    return result
+
+
+@jcompile('float64[:](float64[:], float64[:], float64[:])', nopython=True)
+def geocentric_sun_right_ascension_array1(apparent_sun_longitude, true_ecliptic_obliquity, geocentric_latitude):
+    """ result = np.zeros(len(apparent_sun_longitude))
+        for i in range(len(apparent_sun_longitude)):
+            gl = geocentric_latitude[i]
+
+            true_ecliptic_obliquity_rad = np.radians(true_ecliptic_obliquity[i])
+            apparent_sun_longitude_rad = np.radians(apparent_sun_longitude[i])
+            num = (np.sin(apparent_sun_longitude_rad) * np.cos(true_ecliptic_obliquity_rad)
+                    - np.tan(np.radians(gl)) * np.sin(true_ecliptic_obliquity_rad))
+            result[i] = (np.degrees(np.arctan2(num, np.cos(apparent_sun_longitude_rad)))) % 360
+    """
+    true_ecliptic_obliquity_rad = np.radians(true_ecliptic_obliquity)
+    apparent_sun_longitude_rad = np.radians(apparent_sun_longitude)
+    num = (np.sin(apparent_sun_longitude_rad) * np.cos(true_ecliptic_obliquity_rad)
+            - np.tan(np.radians(geocentric_latitude)) * np.sin(true_ecliptic_obliquity_rad))
+    return (np.degrees(np.arctan2(num, np.cos(apparent_sun_longitude_rad)))) % 360
+
+
+@jcompile('float64[:](float64[:], float64[:], float64)', nopython=True)
+def geocentric_sun_right_ascension_array2(apparent_sun_longitude, true_ecliptic_obliquity, geocentric_latitude):
+    """ result = np.zeros(len(apparent_sun_longitude))
+        for i in range(len(apparent_sun_longitude)):
+            gl = geocentric_latitude
+            true_ecliptic_obliquity_rad = np.radians(true_ecliptic_obliquity[i])
+            apparent_sun_longitude_rad = np.radians(apparent_sun_longitude[i])
+            num = (np.sin(apparent_sun_longitude_rad) * np.cos(true_ecliptic_obliquity_rad)
+                    - np.tan(np.radians(gl)) * np.sin(true_ecliptic_obliquity_rad))
+            result[i] = (np.degrees(np.arctan2(num, np.cos(apparent_sun_longitude_rad)))) % 360
+    """
+    true_ecliptic_obliquity_rad = np.radians(true_ecliptic_obliquity)
+    apparent_sun_longitude_rad = np.radians(apparent_sun_longitude)
+    num = (np.sin(apparent_sun_longitude_rad) * np.cos(true_ecliptic_obliquity_rad)
+            - np.tan(np.radians(geocentric_latitude)) * np.sin(true_ecliptic_obliquity_rad))
+    return (np.degrees(np.arctan2(num, np.cos(apparent_sun_longitude_rad)))) % 360
+
+
+@jcompile()
+def geocentric_sun_declination(apparent_sun_longitude, true_ecliptic_obliquity, geocentric_latitude):
+    '''Calcula la declinación geocéntrica del Sol.
+    Creada tres versiones, porque la firma es diferente y falla por compilacion numba.
+    '''
+    if np.isscalar(apparent_sun_longitude):
+        return geocentric_sun_declination_static(apparent_sun_longitude, true_ecliptic_obliquity, geocentric_latitude)
+    else:
+        if np.isscalar(geocentric_latitude):
+            return geocentric_sun_declination_array2(apparent_sun_longitude, true_ecliptic_obliquity, geocentric_latitude)
+        else:
+            return geocentric_sun_declination_array1(apparent_sun_longitude, true_ecliptic_obliquity, geocentric_latitude)
 
 
 @jcompile('float64(float64, float64, float64)', nopython=True)
-def geocentric_sun_declination(apparent_sun_longitude, true_ecliptic_obliquity,
-                               geocentric_latitude):
+def geocentric_sun_declination_static(apparent_sun_longitude, true_ecliptic_obliquity, geocentric_latitude):
     geocentric_latitude_rad = np.radians(geocentric_latitude)
     true_ecliptic_obliquity_rad = np.radians(true_ecliptic_obliquity)
-
-    delta = np.degrees(np.arcsin(np.sin(geocentric_latitude_rad) *
-                                 np.cos(true_ecliptic_obliquity_rad) +
-                                 np.cos(geocentric_latitude_rad) *
-                                 np.sin(true_ecliptic_obliquity_rad) *
-                                 np.sin(np.radians(apparent_sun_longitude))))
-    return delta
+    return np.degrees(np.arcsin(np.sin(geocentric_latitude_rad) * np.cos(true_ecliptic_obliquity_rad) +
+                     np.cos(geocentric_latitude_rad) * np.sin(true_ecliptic_obliquity_rad) *
+                     np.sin(np.radians(apparent_sun_longitude))))
 
 
-@jcompile('float64(float64, float64, float64)', nopython=True)
-def local_hour_angle(apparent_sidereal_time, observer_longitude,
-                     sun_right_ascension):
+@jcompile('float64[:](float64[:], float64[:], float64[:])', nopython=True)
+def geocentric_sun_declination_array1(apparent_sun_longitude, true_ecliptic_obliquity, geocentric_latitude):
+    """ delta = np.zeros(len(apparent_sun_longitude))
+        for i in range(len(apparent_sun_longitude)):
+            geocentric_latitude_rad = np.radians(geocentric_latitude[i])
+            true_ecliptic_obliquity_rad = np.radians(true_ecliptic_obliquity[i])
+            delta[i] = np.degrees(np.arcsin(np.sin(geocentric_latitude_rad) * np.cos(true_ecliptic_obliquity_rad) +
+                                    np.cos(geocentric_latitude_rad) * np.sin(true_ecliptic_obliquity_rad) *
+                                    np.sin(np.radians(apparent_sun_longitude[i]))))
+    """
+    geocentric_latitude_rad = np.radians(geocentric_latitude)
+    true_ecliptic_obliquity_rad = np.radians(true_ecliptic_obliquity)
+    return np.degrees(np.arcsin(np.sin(geocentric_latitude_rad) * np.cos(true_ecliptic_obliquity_rad) +
+                      np.cos(geocentric_latitude_rad) * np.sin(true_ecliptic_obliquity_rad) *
+                      np.sin(np.radians(apparent_sun_longitude))))
+
+
+@jcompile('float64[:](float64[:], float64[:], float64)', nopython=True)
+def geocentric_sun_declination_array2(apparent_sun_longitude, true_ecliptic_obliquity, geocentric_latitude):
+    """ delta = np.zeros(len(apparent_sun_longitude))
+        for i in range(len(apparent_sun_longitude)):
+            geocentric_latitude_rad = np.radians(geocentric_latitude)
+            true_ecliptic_obliquity_rad = np.radians(true_ecliptic_obliquity[i])
+            delta[i] = np.degrees(np.arcsin(np.sin(geocentric_latitude_rad) * np.cos(true_ecliptic_obliquity_rad) +
+                                    np.cos(geocentric_latitude_rad) * np.sin(true_ecliptic_obliquity_rad) *
+                                    np.sin(np.radians(apparent_sun_longitude[i]))))
+    """
+    geocentric_latitude_rad = np.radians(geocentric_latitude)
+    true_ecliptic_obliquity_rad = np.radians(true_ecliptic_obliquity)
+    return np.degrees(np.arcsin(np.sin(geocentric_latitude_rad) * np.cos(true_ecliptic_obliquity_rad) +
+                      np.cos(geocentric_latitude_rad) * np.sin(true_ecliptic_obliquity_rad) *
+                      np.sin(np.radians(apparent_sun_longitude))))
+
+
+@jcompile()
+def equation_of_time(sun_mean_longitude, geocentric_sun_right_ascension, longitude_nutation, true_ecliptic_obliquity):
+    ''' Creada tres versiones, porque la firma es diferente y falla por compilacion numba.'''
+    if np.isscalar(sun_mean_longitude):
+        if np.isscalar(geocentric_sun_right_ascension):
+            return equation_of_time_static1(sun_mean_longitude, geocentric_sun_right_ascension, longitude_nutation, true_ecliptic_obliquity)
+        else:
+            return equation_of_time_static2(sun_mean_longitude, geocentric_sun_right_ascension, longitude_nutation, true_ecliptic_obliquity)
+    else:
+        return equation_of_time_array(sun_mean_longitude, geocentric_sun_right_ascension, longitude_nutation, true_ecliptic_obliquity)
+
+
+@jcompile('float64(float64, float64, float64, float64)', nopython=True)
+def equation_of_time_static1(sun_mean_longitude, geocentric_sun_right_ascension, longitude_nutation, true_ecliptic_obliquity):
+    E = (sun_mean_longitude - 0.0057183 - geocentric_sun_right_ascension +
+        longitude_nutation * np.cos(np.radians(true_ecliptic_obliquity)))
+    # límite entre 0 y 360
+    E = E % 360
+    # convertir a minutos
+    E *= 4
+    greater = E > 20
+    less = E < -20
+    other = (E <= 20) & (E >= -20)
+    E = greater * (E - 1440) + less * (E + 1440) + other * E
+    return E
+
+
+@jcompile('float64[:](float64, float64[:], float64[:], float64[:])', nopython=True)
+def equation_of_time_static2(sun_mean_longitude, geocentric_sun_right_ascension, longitude_nutation, true_ecliptic_obliquity):
+    E = (sun_mean_longitude - 0.0057183 - geocentric_sun_right_ascension +
+        longitude_nutation * np.cos(np.radians(true_ecliptic_obliquity)))
+    # límite entre 0 y 360
+    E = E % 360
+    # convertir a minutos
+    E *= 4
+    greater = E > 20
+    less = E < -20
+    other = (E <= 20) & (E >= -20)
+    E = greater * (E - 1440) + less * (E + 1440) + other * E
+    return E
+
+
+@jcompile('float64[:](float64[:], float64[:], float64[:], float64[:])', nopython=True)
+def equation_of_time_array(sun_mean_longitude, geocentric_sun_right_ascension, longitude_nutation, true_ecliptic_obliquity):
+    """ E = np.zeros(len(sun_mean_longitude))
+        for i in range(len(sun_mean_longitude)):
+            E[i] = (sun_mean_longitude[i] - 0.0057183 - geocentric_sun_right_ascension[i] + longitude_nutation[i] * np.cos(np.radians(true_ecliptic_obliquity[i])))
+            # límite entre 0 y 360
+            E[i] = E[i] % 360
+            # convertir a minutos
+            E[i] *= 4
+            greater = E[i] > 20
+            less = E[i] < -20
+            other = (E[i] <= 20) & (E[i] >= -20)
+            E[i] = greater * (E[i] - 1440) + less * (E[i] + 1440) + other * E[i]
+    """
+    E = (sun_mean_longitude - 0.0057183 - geocentric_sun_right_ascension + longitude_nutation * np.cos(np.radians(true_ecliptic_obliquity)))
+    # límite entre 0 y 360
+    E = E % 360
+    # convertir a minutos
+    E *= 4
+    greater = E > 20
+    less = E < -20
+    other = (E <= 20) & (E >= -20)
+    E = greater * (E - 1440) + less * (E + 1440) + other * E
+    return E
+
+
+@jcompile()
+def parallax_sun_right_ascension(xterm, equatorial_horizontal_parallax, local_hour_angle, geocentric_sun_declination):
+    if np.isscalar(equatorial_horizontal_parallax):
+        return parallax_sun_right_ascension_array1(xterm, equatorial_horizontal_parallax, local_hour_angle, geocentric_sun_declination)
+    else:
+        return parallax_sun_right_ascension_array2(xterm, equatorial_horizontal_parallax, local_hour_angle, geocentric_sun_declination)
+
+
+@jcompile('float64[:](float64, float64, float64[:], float64[:])', nopython=True)
+def parallax_sun_right_ascension_array1(xterm, equatorial_horizontal_parallax, local_hour_angle, geocentric_sun_declination):
+    equatorial_horizontal_parallax_rad = np.radians(equatorial_horizontal_parallax)
+    local_hour_angle_rad = np.radians(local_hour_angle)
+
+    num = (-xterm * np.sin(equatorial_horizontal_parallax_rad) * np.sin(local_hour_angle_rad))
+    denom = (np.cos(np.radians(geocentric_sun_declination)) - xterm * np.sin(equatorial_horizontal_parallax_rad) * np.cos(local_hour_angle_rad))
+    delta_alpha = np.degrees(np.arctan2(num, denom))
+    return delta_alpha
+
+
+@jcompile('float64[:](float64, float64[:], float64[:], float64[:])', nopython=True)
+def parallax_sun_right_ascension_array2(xterm, equatorial_horizontal_parallax, local_hour_angle, geocentric_sun_declination):
+    equatorial_horizontal_parallax_rad = np.radians(equatorial_horizontal_parallax)
+    local_hour_angle_rad = np.radians(local_hour_angle)
+
+    num = (-xterm * np.sin(equatorial_horizontal_parallax_rad) * np.sin(local_hour_angle_rad))
+    denom = (np.cos(np.radians(geocentric_sun_declination)) - xterm * np.sin(equatorial_horizontal_parallax_rad) * np.cos(local_hour_angle_rad))
+    delta_alpha = np.degrees(np.arctan2(num, denom))
+    return delta_alpha
+
+
+@jcompile('float64[:](float64[:], float64, float64[:])', nopython=True)
+def local_hour_angle(apparent_sidereal_time, observer_longitude, sun_right_ascension):
     "Medido hacia el oeste desde el sur"
     H = apparent_sidereal_time + observer_longitude - sun_right_ascension
     return H % 360
@@ -672,85 +902,76 @@ def local_hour_angle(apparent_sidereal_time, observer_longitude,
 
 @jcompile('float64(float64)', nopython=True)
 def equatorial_horizontal_parallax(earth_radius_vector):
-    xi = 8.794 / (3600 * earth_radius_vector)
-    return xi
+    return 8.794 / (3600 * earth_radius_vector)
 
 
 @jcompile('float64(float64)', nopython=True)
 def uterm(observer_latitude):
-    u = np.arctan(0.99664719 * np.tan(np.radians(observer_latitude)))
-    return u
+    return np.arctan(0.99664719 * np.tan(np.radians(observer_latitude)))
 
 
 @jcompile('float64(float64, float64, float64)', nopython=True)
 def xterm(u, observer_latitude, observer_elevation):
-    x = (np.cos(u) + observer_elevation / 6378140
-         * np.cos(np.radians(observer_latitude)))
-    return x
+    return (np.cos(u) + observer_elevation / 6378140 * np.cos(np.radians(observer_latitude)))
 
 
 @jcompile('float64(float64, float64, float64)', nopython=True)
 def yterm(u, observer_latitude, observer_elevation):
-    y = (0.99664719 * np.sin(u) + observer_elevation / 6378140
-         * np.sin(np.radians(observer_latitude)))
-    return y
-
-
-@jcompile('float64(float64, float64,float64, float64)', nopython=True)
-def parallax_sun_right_ascension(xterm, equatorial_horizontal_parallax,
-                                 local_hour_angle, geocentric_sun_declination):
-    equatorial_horizontal_parallax_rad = \
-        np.radians(equatorial_horizontal_parallax)
-    local_hour_angle_rad = np.radians(local_hour_angle)
-
-    num = (-xterm * np.sin(equatorial_horizontal_parallax_rad)
-           * np.sin(local_hour_angle_rad))
-    denom = (np.cos(np.radians(geocentric_sun_declination))
-             - xterm * np.sin(equatorial_horizontal_parallax_rad)
-             * np.cos(local_hour_angle_rad))
-    delta_alpha = np.degrees(np.arctan2(num, denom))
-    return delta_alpha
+    return (0.99664719 * np.sin(u) + observer_elevation / 6378140 * np.sin(np.radians(observer_latitude)))
 
 
 @jcompile('float64(float64, float64)', nopython=True)
-def topocentric_sun_right_ascension(geocentric_sun_right_ascension,
-                                    parallax_sun_right_ascension):
-    alpha_prime = geocentric_sun_right_ascension + parallax_sun_right_ascension
-    return alpha_prime
+def topocentric_sun_right_ascension(geocentric_sun_right_ascension, parallax_sun_right_ascension):
+    return geocentric_sun_right_ascension + parallax_sun_right_ascension
 
 
-@jcompile('float64(float64, float64, float64, float64, float64, float64)',
-          nopython=True)
-def topocentric_sun_declination(geocentric_sun_declination, xterm, yterm,
-                                equatorial_horizontal_parallax,
-                                parallax_sun_right_ascension,
-                                local_hour_angle):
-    geocentric_sun_declination_rad = np.radians(geocentric_sun_declination)
-    equatorial_horizontal_parallax_rad = \
-        np.radians(equatorial_horizontal_parallax)
+@jcompile()
+def topocentric_sun_declination(par_geocentric_sun_declination, xterm, yterm, par_equatorial_horizontal_parallax, parallax_sun_right_ascension, local_hour_angle):
+    if np.isscalar(par_equatorial_horizontal_parallax):
+        return topocentric_sun_declination_array2(par_geocentric_sun_declination, xterm, yterm, par_equatorial_horizontal_parallax, parallax_sun_right_ascension, local_hour_angle)
+    else:
+        return topocentric_sun_declination_array1(par_geocentric_sun_declination, xterm, yterm, par_equatorial_horizontal_parallax, parallax_sun_right_ascension, local_hour_angle)
 
-    num = ((np.sin(geocentric_sun_declination_rad) - yterm
-            * np.sin(equatorial_horizontal_parallax_rad))
+
+@jcompile('float64[:](float64[:], float64, float64, float64[:], float64[:], float64[:])', nopython=True)
+def topocentric_sun_declination_array1(par_geocentric_sun_declination, xterm, yterm, par_equatorial_horizontal_parallax, parallax_sun_right_ascension, local_hour_angle):
+    par_geocentric_sun_declination_rad = np.radians(par_geocentric_sun_declination)
+    par_equatorial_horizontal_parallax_rad = np.radians(par_equatorial_horizontal_parallax)
+
+    num = ((np.sin(par_geocentric_sun_declination_rad) - yterm
+            * np.sin(par_equatorial_horizontal_parallax_rad))
            * np.cos(np.radians(parallax_sun_right_ascension)))
-    denom = (np.cos(geocentric_sun_declination_rad) - xterm
-             * np.sin(equatorial_horizontal_parallax_rad)
+    denom = (np.cos(par_geocentric_sun_declination_rad) - xterm
+             * np.sin(par_equatorial_horizontal_parallax_rad)
              * np.cos(np.radians(local_hour_angle)))
     delta = np.degrees(np.arctan2(num, denom))
+
     return delta
 
 
-@jcompile('float64(float64, float64)', nopython=True)
-def topocentric_local_hour_angle(local_hour_angle,
-                                 parallax_sun_right_ascension):
-    h_prime = local_hour_angle - parallax_sun_right_ascension
-    return h_prime
+@jcompile('float64[:](float64[:], float64, float64, float64, float64[:], float64[:])', nopython=True)
+def topocentric_sun_declination_array2(par_geocentric_sun_declination, xterm, yterm, par_equatorial_horizontal_parallax, parallax_sun_right_ascension, local_hour_angle):
+    par_geocentric_sun_declination_rad = np.radians(par_geocentric_sun_declination)
+    par_equatorial_horizontal_parallax_rad = np.radians(par_equatorial_horizontal_parallax)
+
+    num = ((np.sin(par_geocentric_sun_declination_rad) - yterm
+            * np.sin(par_equatorial_horizontal_parallax_rad))
+           * np.cos(np.radians(parallax_sun_right_ascension)))
+    denom = (np.cos(par_geocentric_sun_declination_rad) - xterm
+             * np.sin(par_equatorial_horizontal_parallax_rad)
+             * np.cos(np.radians(local_hour_angle)))
+    delta = np.degrees(np.arctan2(num, denom))
+
+    return delta
 
 
-@jcompile('float64(float64, float64, float64)', nopython=True)
-def topocentric_elevation_angle_without_atmosphere(observer_latitude,
-                                                   topocentric_sun_declination,
-                                                   topocentric_local_hour_angle
-                                                   ):
+@jcompile('float64[:](float64[:], float64[:])', nopython=True)
+def topocentric_local_hour_angle(local_hour_angle, parallax_sun_right_ascension):
+    return local_hour_angle - parallax_sun_right_ascension
+
+
+@jcompile('float64[:](float64, float64[:], float64[:])', nopython=True)
+def topocentric_elevation_angle_without_atmosphere(observer_latitude, topocentric_sun_declination, topocentric_local_hour_angle):
     observer_latitude_rad = np.radians(observer_latitude)
     topocentric_sun_declination_rad = np.radians(topocentric_sun_declination)
     e0 = np.degrees(np.arcsin(
@@ -762,39 +983,26 @@ def topocentric_elevation_angle_without_atmosphere(observer_latitude,
     return e0
 
 
-@jcompile('float64(float64, float64, float64, float64)', nopython=True)
-def atmospheric_refraction_correction(local_pressure, local_temp,
-                                      topocentric_elevation_angle_wo_atmosphere,
-                                      atmos_refract):
+@jcompile('float64[:](float64, float64, float64[:], float64)', nopython=True)
+def atmospheric_refraction_correction(local_pressure, local_temp, topocentric_elevation_angle_wo_atmosphere, atmos_refract):
     # El interruptor establece delta_e cuando el sol está por debajo del horizonte
-    switch = topocentric_elevation_angle_wo_atmosphere >= -1.0 * (
-        0.26667 + atmos_refract)
-    delta_e = ((local_pressure / 1010.0) * (283.0 / (273 + local_temp))
-               * 1.02 / (60 * np.tan(np.radians(
-                   topocentric_elevation_angle_wo_atmosphere
-                   + 10.3 / (topocentric_elevation_angle_wo_atmosphere
-                             + 5.11))))) * switch
-    return delta_e
+    switch = topocentric_elevation_angle_wo_atmosphere >= -1.0 * (0.26667 + atmos_refract)
+    return ((local_pressure / 1010.0) * (283.0 / (273 + local_temp))
+               * 1.02 / (60 * np.tan(np.radians(topocentric_elevation_angle_wo_atmosphere + 10.3 / (topocentric_elevation_angle_wo_atmosphere + 5.11))))) * switch
 
 
-@jcompile('float64(float64, float64)', nopython=True)
-def topocentric_elevation_angle(topocentric_elevation_angle_without_atmosphere,
-                                atmospheric_refraction_correction):
-    e = (topocentric_elevation_angle_without_atmosphere
-         + atmospheric_refraction_correction)
-    return e
+@jcompile('float64[:](float64[:], float64[:])', nopython=True)
+def topocentric_elevation_angle(topocentric_elevation_angle_without_atmosphere, atmospheric_refraction_correction):
+    return topocentric_elevation_angle_without_atmosphere + atmospheric_refraction_correction
 
 
-@jcompile('float64(float64)', nopython=True)
+@jcompile('float64[:](float64[:])', nopython=True)
 def topocentric_zenith_angle(topocentric_elevation_angle):
-    theta = 90 - topocentric_elevation_angle
-    return theta
+    return 90 - topocentric_elevation_angle
 
 
-@jcompile('float64(float64, float64, float64)', nopython=True)
-def topocentric_astronomers_azimuth(topocentric_local_hour_angle,
-                                    topocentric_sun_declination,
-                                    observer_latitude):
+@jcompile('float64[:](float64[:], float64[:], float64)', nopython=True)
+def topocentric_astronomers_azimuth(topocentric_local_hour_angle, topocentric_sun_declination, observer_latitude):
     topocentric_local_hour_angle_rad = np.radians(topocentric_local_hour_angle)
     observer_latitude_rad = np.radians(observer_latitude)
     num = np.sin(topocentric_local_hour_angle_rad)
@@ -806,7 +1014,7 @@ def topocentric_astronomers_azimuth(topocentric_local_hour_angle,
     return gamma % 360
 
 
-@jcompile('float64(float64)', nopython=True)
+@jcompile('float64[:](float64[:])', nopython=True)
 def topocentric_azimuth_angle(topocentric_astronomers_azimuth):
     phi = topocentric_astronomers_azimuth + 180
     return phi % 360
@@ -822,26 +1030,10 @@ def sun_mean_longitude(julian_ephemeris_millennium):
     return M
 
 
-@jcompile('float64(float64, float64, float64, float64)', nopython=True)
-def equation_of_time(sun_mean_longitude, geocentric_sun_right_ascension,
-                     longitude_nutation, true_ecliptic_obliquity):
-    E = (sun_mean_longitude - 0.0057183 - geocentric_sun_right_ascension +
-         longitude_nutation * np.cos(np.radians(true_ecliptic_obliquity)))
-    # límite entre 0 y 360
-    E = E % 360
-    # convertir a minutos
-    E *= 4
-    greater = E > 20
-    less = E < -20
-    other = (E <= 20) & (E >= -20)
-    E = greater * (E - 1440) + less * (E + 1440) + other * E
-    return E
-
-
-@jcompile('void(float64[:], float64[:], float64[:,:])', nopython=True,
-          nogil=True)
+@jcompile('void(float64[:], float64[:], float64[:,:])', nopython=True, nogil=True)
 def solar_position_loop(unixtime, loc_args, out):
-    "Recorre el arreglo de tiempo y calcula la posición solar"
+    '''Recorre el arreglo de tiempo y calcula la posición solar
+    '''
     lat = loc_args[0]
     lon = loc_args[1]
     elev = loc_args[2]
@@ -863,6 +1055,7 @@ def solar_position_loop(unixtime, loc_args, out):
         if esd:
             out[0, i] = R
             continue
+
         L = heliocentric_longitude(jme)
         B = heliocentric_latitude(jme)
         theta = geocentric_longitude(L)
@@ -872,7 +1065,12 @@ def solar_position_loop(unixtime, loc_args, out):
         x2 = mean_anomaly_moon(jce)
         x3 = moon_argument_latitude(jce)
         x4 = moon_ascending_longitude(jce)
-        l_o_nutation = np.empty((2,))
+        
+        # 2026-08-03: Inicializar con: np.nan. np.empty: inicia con: None (algunas veces genera aleatorios), None fallan en comparaciones y operaciones matematicas.
+        # Arreglo de longitud variable presento problemas: np.empty((2,)). El parametro: dtype=objec no es soportado en numba.
+        # lenarray = x0, no funciona porque: longitude_obliquity_nutation, retorna una arreglo de 2 elementos y cada almacena un arreglo que depende del numero de fechas. 
+        lenarray = 1          
+        l_o_nutation = np.full((2, lenarray), np.nan) # np.empty, para numba llena la matriz con numeros aleatorios
         longitude_obliquity_nutation(jce, x0, x1, x2, x3, x4, l_o_nutation)
         delta_psi = l_o_nutation[0]
         delta_epsilon = l_o_nutation[1]
@@ -889,6 +1087,7 @@ def solar_position_loop(unixtime, loc_args, out):
             out[1, i] = alpha
             out[2, i] = delta
             continue
+        
         m = sun_mean_longitude(jme)
         eot = equation_of_time(m, alpha, delta_psi, epsilon)
         H = local_hour_angle(v, lon, alpha)
@@ -897,13 +1096,10 @@ def solar_position_loop(unixtime, loc_args, out):
         x = xterm(u, lat, elev)
         y = yterm(u, lat, elev)
         delta_alpha = parallax_sun_right_ascension(x, xi, H, delta)
-        delta_prime = topocentric_sun_declination(delta, x, y, xi, delta_alpha,
-                                                  H)
+        delta_prime = topocentric_sun_declination(delta, x, y, xi, delta_alpha, H)
         h_prime = topocentric_local_hour_angle(H, delta_alpha)
-        e0 = topocentric_elevation_angle_without_atmosphere(lat, delta_prime,
-                                                            h_prime)
-        delta_e = atmospheric_refraction_correction(pressure, temp, e0,
-                                                    atmos_refract)
+        e0 = topocentric_elevation_angle_without_atmosphere(lat, delta_prime, h_prime)
+        delta_e = atmospheric_refraction_correction(pressure, temp, e0, atmos_refract)
         e = topocentric_elevation_angle(e0, delta_e)
         theta = topocentric_zenith_angle(e)
         theta0 = topocentric_zenith_angle(e0)
@@ -917,12 +1113,13 @@ def solar_position_loop(unixtime, loc_args, out):
         out[5, i] = eot
 
 
-def solar_position_numba(unixtime, lat, lon, elev, pressure, temp, delta_t,
-                         atmos_refract, numthreads, sst=False, esd=False):
-    "Calcula la posición solar utilizando las funciones compiladas con numba y múltiples hilos. Muy lento si las funciones no están compiladas con numba."
+# 2026-08-03 Adicionado decorador
+@jcompile('float64[:,:](float64[:], float64, float64, float64, float64, float64, float64[:], float64, float64, bool, bool)', nopython=True)
+def solar_position_numba(unixtime, lat, lon, elev, pressure, temp, delta_t, atmos_refract, numthreads, sst=False, esd=False) -> np.ndarray:
+    '''Calcula la posición solar utilizando las funciones compiladas con numba y múltiples hilos. Muy lento si las funciones no están compiladas con numba.
+    '''
     # estos argumentos son iguales para cada hilo
-    loc_args = np.array([lat, lon, elev, pressure, temp, delta_t,
-                         atmos_refract, sst, esd])
+    loc_args = np.array([lat, lon, elev, pressure, temp, delta_t, atmos_refract, sst, esd])
 
     # construye un arreglo de dimensiones x ulength para almacenar los resultados
     ulength = unixtime.shape[0]
@@ -932,16 +1129,18 @@ def solar_position_numba(unixtime, lat, lon, elev, pressure, temp, delta_t,
         dims = 1
     else:
         dims = 6
-    result = np.empty((dims, ulength), dtype=np.float64)
+    # 2026-08-03: Inicializar con: np.nan. np.empty: inicia con: None (algunas veces genera aleatorios), None fallan en comparaciones y operaciones matematicas.
+    result = np.full((dims, ulength), np.nan)
 
-    if unixtime.dtype != np.float64:
+    if unixtime.dtype != np.float64: 
         unixtime = unixtime.astype(np.float64)
-
+    
     if ulength < numthreads:
         numthreads = ulength
 
     if numthreads <= 1:
         solar_position_loop(unixtime, loc_args, result)
+        __convert_list_in_array(result)
         return result
 
     # divide los arreglos de entrada y salida en numthreads trozos
@@ -955,13 +1154,28 @@ def solar_position_numba(unixtime, lat, lon, elev, pressure, temp, delta_t,
         thread.start()
     for thread in threads:
         thread.join()
+
+    __convert_list_in_array(result)
     return result
 
 
-def solar_position_numpy(unixtime, lat, lon, elev, pressure, temp, delta_t,
-                         atmos_refract, numthreads, sst=False, esd=False):
-    "Calcula la posición solar asumiendo que unixtime es un array de numpy. Ten en cuenta que esta función no funcionará si las funciones de posición solar fueron compiladas con numba."
+def __convert_list_in_array(result):
+    '''
+    Convertir List en np.array
+    '''
+    try:
+        result = np.array(result)
+        for i in range(len(result)):
+            for j in range(len(result[0])):
+                result[i][j] = np.array(result[i][j])
+    except Exception:
+        pass
 
+# 2026-08-03 Adicionado decorador
+# @jcompile('nb.types.UniTuple(float64[:],6)(float64[:], float64, float64, float64, float64, float64, float64[:], float64, float64, bool, bool)', nopython=True)
+def solar_position_numpy(unixtime, lat, lon, elev, pressure, temp, delta_t, atmos_refract, numthreads, sst=False, esd=False) -> tuple:
+    '''Calcula la posición solar asumiendo que unixtime es un array de numpy. Ten en cuenta que esta función no funcionará si las funciones de posición solar fueron compiladas con numba.
+    '''
     jd = julian_day(unixtime)
     jde = julian_ephemeris_day(jd, delta_t)
     jc = julian_century(jd)
@@ -970,6 +1184,7 @@ def solar_position_numpy(unixtime, lat, lon, elev, pressure, temp, delta_t,
     R = heliocentric_radius_vector(jme)
     if esd:
         return (R, )
+    
     L = heliocentric_longitude(jme)
     B = heliocentric_latitude(jme)
     theta = geocentric_longitude(L)
@@ -979,7 +1194,15 @@ def solar_position_numpy(unixtime, lat, lon, elev, pressure, temp, delta_t,
     x2 = mean_anomaly_moon(jce)
     x3 = moon_argument_latitude(jce)
     x4 = moon_ascending_longitude(jce)
-    l_o_nutation = np.empty((2, len(x0)))
+    
+    # 2026-08-03: Inicializar con: np.nan. np.empty: inicia con: None (algunas veces genera aleatorios), None fallan en comparaciones y operaciones matematicas.
+    # Arreglo de longitud variable presento problemas: np.empty((2,)). El parametro: dtype=objec no es soportado en numba.
+    # lenarray = x0, no funciona porque: longitude_obliquity_nutation, retorna una arreglo de 2 elementos y cada almacena un arreglo que depende del numero de fechas. 
+    try:
+        lenarray = unixtime.shape[0]
+    except Exception:
+        lenarray = 1    
+    l_o_nutation = np.full((2, lenarray), np.nan) # np.empty, para numba llena la matriz con numeros aleatorios
     longitude_obliquity_nutation(jce, x0, x1, x2, x3, x4, l_o_nutation)
     delta_psi = l_o_nutation[0]
     delta_epsilon = l_o_nutation[1]
@@ -989,10 +1212,11 @@ def solar_position_numpy(unixtime, lat, lon, elev, pressure, temp, delta_t,
     lamd = apparent_sun_longitude(theta, delta_psi, delta_tau)
     v0 = mean_sidereal_time(jd, jc)
     v = apparent_sidereal_time(v0, delta_psi, epsilon)
-    alpha = geocentric_sun_right_ascension(lamd, epsilon, beta)
+    alpha = geocentric_sun_right_ascension(lamd, epsilon, beta)    
     delta = geocentric_sun_declination(lamd, epsilon, beta)
     if sst:
         return v, alpha, delta
+
     m = sun_mean_longitude(jme)
     eot = equation_of_time(m, alpha, delta_psi, epsilon)
     H = local_hour_angle(v, lon, alpha)
@@ -1003,10 +1227,8 @@ def solar_position_numpy(unixtime, lat, lon, elev, pressure, temp, delta_t,
     delta_alpha = parallax_sun_right_ascension(x, xi, H, delta)
     delta_prime = topocentric_sun_declination(delta, x, y, xi, delta_alpha, H)
     h_prime = topocentric_local_hour_angle(H, delta_alpha)
-    e0 = topocentric_elevation_angle_without_atmosphere(lat, delta_prime,
-                                                        h_prime)
-    delta_e = atmospheric_refraction_correction(pressure, temp, e0,
-                                                atmos_refract)
+    e0 = topocentric_elevation_angle_without_atmosphere(lat, delta_prime, h_prime)
+    delta_e = atmospheric_refraction_correction(pressure, temp, e0, atmos_refract)
     e = topocentric_elevation_angle(e0, delta_e)
     theta = topocentric_zenith_angle(e)
     theta0 = topocentric_zenith_angle(e0)
@@ -1014,9 +1236,9 @@ def solar_position_numpy(unixtime, lat, lon, elev, pressure, temp, delta_t,
     phi = topocentric_azimuth_angle(gamma)
     return theta, theta0, e, e0, phi, eot
 
-def solar_position(unixtime, lat, lon, elev, pressure, temp, delta_t,
-                   atmos_refract, numthreads=8, sst=False, esd=False):
-
+# 2026-08-03 Adicionado decorador
+@jcompile('float64[:,:](float64[:], float64, float64, float64, float64, float64, float64[:], float64, float64, bool, bool)', nopython=True)
+def solar_position(unixtime, lat, lon, elev, pressure, temp, delta_t, atmos_refract, numthreads=8, sst=False, esd=False) -> np.ndarray:
     """
     Calcula la posición solar utilizando el algoritmo NREL SPA descrito en [1].
 
@@ -1068,20 +1290,18 @@ def solar_position(unixtime, lat, lon, elev, pressure, temp, delta_t,
     else:
         do_calc = solar_position_numpy
 
-    result = do_calc(unixtime, lat, lon, elev, pressure,
-                     temp, delta_t, atmos_refract, numthreads,
-                     sst, esd)
+    result = do_calc(unixtime, lat, lon, elev, pressure, temp, delta_t, atmos_refract, numthreads, sst, esd)
 
-    if not isinstance(result, np.ndarray):
-        try:
-            result = np.array(result)
-        except Exception:
-            pass
-
+    try:
+        result = np.array(result)
+    except Exception:
+        pass
+    
     return result
 
-
-def transit_sunrise_sunset(dates, lat, lon, delta_t, numthreads):
+# 2026-08-03 Adicionado decorador
+@jcompile('nb.types.UniTuple(float64[:],3)(float64[:], float64, float64, float64[:], float64)', nopython=True)
+def transit_sunrise_sunset(dates, lat, lon, delta_t, numthreads) -> tuple:
     """
     Calcula el tránsito solar, el amanecer y el atardecer
     para un conjunto de fechas en una ubicación dada.
@@ -1105,8 +1325,7 @@ def transit_sunrise_sunset(dates, lat, lon, delta_t, numthreads):
     -------
     tupla : (tránsito, amanecer, atardecer) localizados en UTC
     """
-
-    if ((dates % 86400) != 0.0).any():
+    if not np.isclose((dates % 86400), 0.0, rtol=1e-09, atol=1e-09).any():
         raise ValueError('Input dates must be at 00:00 UTC')
 
     utday = (dates // 86400) * 86400
@@ -1115,33 +1334,44 @@ def transit_sunrise_sunset(dates, lat, lon, delta_t, numthreads):
     ttdayp1 = ttday0 + 86400
 
     # índice 0 es v, 1 es alpha, 2 es delta
-    utday_res = solar_position(utday, 0, 0, 0, 0, 0, delta_t,
-                               0, numthreads, sst=True)
+    utday_res = solar_position(utday, 0, 0, 0, 0, 0, delta_t, 0, numthreads, sst=True)
     v = utday_res[0]
 
-    ttday0_res = solar_position(ttday0, 0, 0, 0, 0, 0, delta_t,
-                                0, numthreads, sst=True)
-    ttdayn1_res = solar_position(ttdayn1, 0, 0, 0, 0, 0, delta_t,
-                                 0, numthreads, sst=True)
-    ttdayp1_res = solar_position(ttdayp1, 0, 0, 0, 0, 0, delta_t,
-                                 0, numthreads, sst=True)
+    ttday0_res = solar_position(ttday0, 0, 0, 0, 0, 0, delta_t, 0, numthreads, sst=True)
+    ttdayn1_res = solar_position(ttdayn1, 0, 0, 0, 0, 0, delta_t, 0, numthreads, sst=True)
+    ttdayp1_res = solar_position(ttdayp1, 0, 0, 0, 0, 0, delta_t, 0, numthreads, sst=True)
+    
     m0 = (ttday0_res[1] - lon - v) / 360
-    cos_arg = ((np.sin(np.radians(-0.8333)) - np.sin(np.radians(lat))
-               * np.sin(np.radians(ttday0_res[2]))) /
-               (np.cos(np.radians(lat)) * np.cos(np.radians(ttday0_res[2]))))
-    cos_arg[abs(cos_arg) > 1] = np.nan
+
+    cos_arg = __transit_sunrise_sunset_cos(ttday0_res[2], lat)
     H0 = np.degrees(np.arccos(cos_arg)) % 180
 
-    m = np.empty((3, len(utday)))
+    # 2026-08-03 - Ajustar dimensiones de arreglos por errores de operaciones con dimensiones diferentes
+    try:
+        lenarray = dates.shape[0]
+    except Exception:
+        lenarray = 1
+
+    len_x = len(m0)
+    m = np.full((3, len_x), np.nan) # inicializar con nan, en lugar de: np.empty((3, len_x), dtype=object), que llena con de None o aleatorios.
     m[0] = m0 % 1
     m[1] = (m[0] - H0 / 360)
     m[2] = (m[0] + H0 / 360)
 
     # se necesita tener en cuenta las fracciones del día que pueden ser el día siguiente o anterior en UTC
-    add_a_day = m[2] >= 1
-    sub_a_day = m[1] < 0
     m[1] = m[1] % 1
     m[2] = m[2] % 1
+        
+    # 2026-08-03 - Ajustar dimensiones de arreglos por errores de operaciones con dimensiones diferentes
+    if len_x - lenarray > 0:
+        for _ in range(len_x - lenarray):
+            v = np.append(v, 0)  
+    elif len_x - lenarray < 0:
+        for _ in range(lenarray - len_x):        
+            new_row = np.zeros(len(m[0]))
+            m = np.append(m, 0.)
+            m[len(m)-1]= new_row
+    
     vs = v + 360.985647 * m
     n = m + delta_t / 86400
 
@@ -1156,33 +1386,73 @@ def transit_sunrise_sunset(dates, lat, lon, delta_t, numthreads):
     c = b - a
     cp = bp - ap
 
+    # 2026-08-03 - Ajustar dimensiones de arreglos por errores de operaciones con dimensiones diferentes
+    if len_x - lenarray > 0:
+        for _ in range(len_x - lenarray):
+            c = np.append(c, 0)
+            a = np.append(a, 0)
+            b = np.append(b, 0)
+            cp = np.append(cp, 0)
+            ap = np.append(ap, 0)
+            bp = np.append(bp, 0)
+            ttday0_res = np.column_stack((ttday0_res, np.zeros(len(ttday0_res)))) 
+    
     alpha_prime = ttday0_res[1] + (n * (a + b + c * n)) / 2
     delta_prime = ttday0_res[2] + (n * (ap + bp + cp * n)) / 2
     hp = (vs + lon - alpha_prime) % 360
-    hp[hp >= 180] = hp[hp >= 180] - 360
-
-    h = np.degrees(np.arcsin(np.sin(np.radians(lat)) *
-                             np.sin(np.radians(delta_prime)) +
-                             np.cos(np.radians(lat)) *
-                             np.cos(np.radians(delta_prime))
-                             * np.cos(np.radians(hp))))
+    
+    h = __transit_sunrise_sunset_h(hp, lat, delta_prime)
 
     T = (m[0] - hp[0] / 360) * 86400
-    R = (m[1] + (h[1] + 0.8333) / (360 * np.cos(np.radians(delta_prime[1])) *
-                                   np.cos(np.radians(lat)) *
-                                   np.sin(np.radians(hp[1])))) * 86400
-    S = (m[2] + (h[2] + 0.8333) / (360 * np.cos(np.radians(delta_prime[2])) *
-                                   np.cos(np.radians(lat)) *
-                                   np.sin(np.radians(hp[2])))) * 86400
-
-    S[add_a_day] += 86400
-    R[sub_a_day] -= 86400
+    R, S = __transit_sunrise_sunset_r_s(hp, h, lat, m, delta_prime)
 
     transit = T + utday
     sunrise = R + utday
     sunset = S + utday
 
     return transit, sunrise, sunset
+
+
+def __transit_sunrise_sunset_cos(ttday0_res_2, lat):
+    cos_arg = np.zeros(len(ttday0_res_2))
+    for i in range(len(ttday0_res_2)):
+        cos_arg_temp = ((np.sin(np.radians(-0.8333)) - np.sin(np.radians(lat))
+                * np.sin(np.radians(ttday0_res_2[i]))) /
+                (np.cos(np.radians(lat)) * np.cos(np.radians(ttday0_res_2[i]))))
+        if abs(cos_arg_temp) > 1:
+            cos_arg[i] = np.nan
+        else:
+            cos_arg[i] = cos_arg_temp
+    return cos_arg
+
+def __transit_sunrise_sunset_h(hp, lat, delta_prime):
+    # 2026-08-03 - falla al ejecutar una sola linea: hp[hp >= 180] = hp[hp >= 180] - 360 y porque funciones trigonometricas no reciben arregos
+    h = np.zeros((len(hp), len(hp[0])))
+    for i in range(len(hp)):
+        for j in range(len(hp[i])):
+            if hp[i][j] >= 180:
+                hp[i][j] = hp[i][j] - 360
+            h[i][j] = np.degrees(np.arcsin(np.sin(np.radians(lat)) * np.sin(np.radians(delta_prime[i][j])) +
+                                 np.cos(np.radians(lat)) * np.cos(np.radians(delta_prime[i][j])) * np.cos(np.radians(hp[i][j])))) 
+    return h
+
+
+def __transit_sunrise_sunset_r_s(hp, h, lat, m, delta_prime):
+    # 2026-08-03 - R, S son calculados por ciclos porque las funciones trigonometricas no reciben arreglos
+    R = np.zeros(len(hp[0]))
+    S = np.zeros(len(hp[0]))
+    for j in range(len(hp[0])):
+        R[j] = (m[1][j] + (h[1][j] + 0.8333) / (360 * np.cos(np.radians(delta_prime[1][j])) *
+                np.cos(np.radians(lat)) * np.sin(np.radians(hp[1][j])))) * 86400 
+        S[j] = (m[2][j] + (h[2][j] + 0.8333) / (360 * np.cos(np.radians(delta_prime[2][j])) *
+                np.cos(np.radians(lat)) * np.sin(np.radians(hp[2][j])))) * 86400 
+    
+    # need to account for fractions of day that may be the next or previous. day in UTC
+    for i in range(len(S)):
+        if(m[2][i] >= 1): S[i] += 86400 # add_a_day
+        if(m[1][i] < 0): R[i] -= 86400  # sub_a_day
+    return R, S
+
 
 def calculate_deltat(year, month):
     """

@@ -10,13 +10,7 @@ Calcular la posición solar utilizando una variedad de métodos/paquetes.
 
 import os
 import datetime as dt
-try:
-    from importlib import reload
-except ImportError:
-    try:
-        from imp import reload
-    except ImportError:
-        pass
+from importlib import reload
 
 import numpy as np
 import pandas as pd
@@ -68,11 +62,7 @@ def get_solarposition(time, latitude, longitude,
 
         'pyephem' utiliza el paquete PyEphem: :py:func:`pyephem`
 
-<<<<<<< HEAD
-        'ephemeris' utiliza el código efemérides de pvlib: :py:func:`ephemeris`
-=======
         'ephemeris' uses the xm_solarlib ephemeris code: :py:func:`ephemeris`
->>>>>>> main
 
         'nrel_c' utiliza el código C NREL SPA [3]: :py:func:`spa_c`
 
@@ -244,8 +234,7 @@ def spa_c(time, latitude, longitude, pressure=101325, altitude=0,
 
         return dfout
 
-def spa_python(time, latitude, longitude,
-               altitude=0, pressure=101325, temperature=12, delta_t=67.0,
+def spa_python(time, latitude, longitude, altitude=0, pressure=101325, temperature=12, delta_t=67.0,
                atmos_refract=None, how='numpy', numthreads=4):
     """
     Calcula la posición solar utilizando una implementación en Python del
@@ -285,7 +274,7 @@ def spa_python(time, latitude, longitude,
     atmós_refract : None o float, opcional, por defecto None
         La refracción atmosférica aproximada (en grados)
         al amanecer y al atardecer.
-    cómo : str, opcional, por defecto 'numpy'
+    how : str, opcional, por defecto 'numpy'
         Las opciones son 'numpy' o 'numba'. Si numba >= 0.17.0
         está instalado, how='numba' compilará las funciones spa
         a código de máquina y las ejecutará en múltiples hilos.
@@ -337,7 +326,19 @@ def spa_python(time, latitude, longitude,
 
     unixtime = np.array(time.view(np.int64)/10**9)
 
-    spa = _spa_python_import(how)
+    # 2026-08-03 - Adicionado por si falla reintentar cargar el modulo como numpy
+    try:
+        spa = _spa_python_import(how)
+    except Exception as ex:  
+        msg = "spa_python - Error al recargar modulo (spa), con: " + how + ". Cambio por recarga de modulo (spa) con: numpy."
+        warnings.warn(msg, UserWarning)      
+        print(msg)
+        print(ex)
+        print("===============================================================")
+        msg = "spa_python - Recargando modulo (spa) con: numpy..."
+        warnings.warn(msg, UserWarning)      
+        print(msg)
+        spa = _spa_python_import('numpy')
 
     delta_t = delta_t or spa.calculate_deltat(time.year, time.month)
 
@@ -654,8 +655,7 @@ def _spa_python_import(how):
 
     return spa
 
-def sun_rise_set_transit_spa(times, latitude, longitude, how='numpy',
-                             delta_t=67.0, numthreads=4):
+def sun_rise_set_transit_spa(times, latitude, longitude, how='numpy', delta_t=67.0, numthreads=4):
     """
     Calcula los horarios de salida, puesta y tránsito del sol utilizando el algoritmo NREL SPA.
 
@@ -709,7 +709,19 @@ def sun_rise_set_transit_spa(times, latitude, longitude, how='numpy',
     utcday = pd.DatetimeIndex(times.date).tz_localize('UTC')
     unixtime = np.array(utcday.view(np.int64)/10**9)
 
-    spa = _spa_python_import(how)
+    # 2026-08-03 - Adicionado por si falla reintentar cargar el modulo como numpy
+    try:
+        spa = _spa_python_import(how)
+    except Exception as ex:  
+        msg = "sun_rise_set_transit_spa - Error al recargar modulo (spa), con: " + how + ". Cambio por recarga de modulo (spa) con: numpy."
+        warnings.warn(msg, UserWarning)      
+        print(msg)
+        print(ex)
+        print("===============================================================")
+        msg = "sun_rise_set_transit_spa - Recargando modulo (spa) con: numpy..."
+        warnings.warn(msg, UserWarning)      
+        print(msg)
+        spa = _spa_python_import('numpy')
 
     delta_t = delta_t or spa.calculate_deltat(times.year, times.month)
 

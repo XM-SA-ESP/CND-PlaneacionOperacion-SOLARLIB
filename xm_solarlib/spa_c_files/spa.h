@@ -61,15 +61,12 @@ enum {
 
 typedef struct
 {
-    //----------------------INPUT VALUES------------------------
-
     int year;            // 4-digit year,      valid range: -2000 to 6000, error code: 1
     int month;           // 2-digit month,         valid range: 1 to  12,  error code: 2
     int day;             // 2-digit day,           valid range: 1 to  31,  error code: 3
     int hour;            // Observer local hour,   valid range: 0 to  24,  error code: 4
     int minute;          // Observer local minute, valid range: 0 to  59,  error code: 5
     double second;       // Observer local second, valid range: 0 to <60,  error code: 6
-	
 	double delta_ut1;    // Fractional second difference between UTC and UT which is used
 	                     // to adjust UTC for earth's irregular rotation rate and is derived
 	                     // from observation only and is reported in this bulletin:
@@ -85,7 +82,10 @@ typedef struct
 
     double time_zone;     // Observer time zone (negative west of Greenwich)
                          // valid range: -18   to   18 hours,   error code: 8
+} spa_data_DateTime;
 
+typedef struct
+{
     double longitude;    // Observer longitude (negative west of Greenwich)
                          // valid range: -180  to  180 degrees, error code: 9
 
@@ -112,16 +112,20 @@ typedef struct
                          // valid range: -5   to   5 degrees, error code: 16
 
     int function;        // Switch to choose functions for desired output (from enumeration)
+} spa_data_LocalInput;
 
-    //-----------------Intermediate OUTPUT VALUES--------------------
-
+typedef struct
+{
     double jd;          //Julian day
     double jc;          //Julian century
 
     double jde;         //Julian ephemeris day
     double jce;         //Julian ephemeris century
     double jme;         //Julian ephemeris millennium
+} spa_data_IntermediateJulian;
 
+typedef struct
+{
     double l;           //earth heliocentric longitude [degrees]
     double b;           //earth heliocentric latitude [degrees]
     double r;           //earth radius vector [Astronomical Units, AU]
@@ -139,7 +143,10 @@ typedef struct
     double del_epsilon; //nutation obliquity [degrees]
     double epsilon0;    //ecliptic mean obliquity [arc seconds]
     double epsilon;     //ecliptic true obliquity  [degrees]
+} spa_data_IntermediateEarth;
 
+typedef struct
+{
     double del_tau;     //aberration correction [degrees]
     double lamda;       //apparent sun longitude [degrees]
     double nu0;         //Greenwich mean sidereal time [degrees]
@@ -155,17 +162,18 @@ typedef struct
     double alpha_prime; //topocentric sun right ascension [degrees]
     double h_prime;     //topocentric local hour angle [degrees]
 
-    double e0;          //topocentric elevation angle (uncorrected) [degrees]
     double del_e;       //atmospheric refraction correction [degrees]
-    double e;           //topocentric elevation angle (corrected) [degrees]
 
     double eot;         //equation of time [minutes]
     double srha;        //sunrise hour angle [degrees]
     double ssha;        //sunset hour angle [degrees]
     double sta;         //sun transit altitude [degrees]
+} spa_data_IntermediateCalc;
 
-    //---------------------Final OUTPUT VALUES------------------------
-
+typedef struct
+{
+    double e0;          //topocentric elevation angle (uncorrected) [degrees]
+    double e;           //topocentric elevation angle (corrected) [degrees]
     double zenith;       //topocentric zenith angle [degrees]
     double azimuth_astro;//topocentric azimuth angle (westward from south) [for astronomers]
     double azimuth;      //topocentric azimuth angle (eastward from north) [for navigators and solar radiation]
@@ -174,7 +182,21 @@ typedef struct
     double suntransit;   //local sun transit time (or solar noon) [fractional hour]
     double sunrise;      //local sunrise time (+/- 30 seconds) [fractional hour]
     double sunset;       //local sunset time (+/- 30 seconds) [fractional hour]
+} spa_data_Output;
 
+typedef struct
+{
+    //----------------------INPUT VALUES------------------------
+    spa_data_DateTime dateTime;
+    spa_data_LocalInput localInput;
+
+    //-----------------Intermediate OUTPUT VALUES--------------------
+    spa_data_IntermediateJulian julian;
+    spa_data_IntermediateEarth earth;
+    spa_data_IntermediateCalc calc;
+
+    //---------------------Final OUTPUT VALUES------------------------
+    spa_data_Output output;
 } spa_data;
 
 //-------------- Utility functions for other applications (such as NREL's SAMPA) --------------

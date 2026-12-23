@@ -6,7 +6,6 @@ to calculate clear sky GHI, DNI, and DHI.
 import os
 from collections import OrderedDict
 import calendar
-
 import numpy as np
 import pandas as pd
 import h5py
@@ -333,8 +332,7 @@ def haurwitz(apparent_zenith):
     return df_out
 
 
-def simplified_solis(apparent_elevation, aod700=0.1, precipitable_water=1.,
-                     pressure=101325., dni_extra=1364.):
+def simplified_solis(apparent_elevation: any, aod700: any = 0.1, precipitable_water: any = 1., pressure: any = 101325., dni_extra: any = 1364.):
     """
     Calculate the clear sky GHI, DNI, and DHI according to the
     simplified Solis model.
@@ -371,7 +369,7 @@ def simplified_solis(apparent_elevation, aod700=0.1, precipitable_water=1.,
     clearsky : DataFrame (if Series input) or OrderedDict of arrays
         DataFrame/OrderedDict contains the columns/keys
         ``'dhi', 'dni', 'ghi'``.
-
+    
     References
     ----------
     .. [1] P. Ineichen, "A broadband simplified version of the
@@ -389,11 +387,8 @@ def simplified_solis(apparent_elevation, aod700=0.1, precipitable_water=1.,
     # algorithm fails for pw < 0.2
     w = np.maximum(w, 0.2)
 
-    # this algorithm is reasonably fast already, but it could be made
-    # faster by precalculating the powers of aod700, the log(p/p0), and
-    # the log(w) instead of repeating the calculations as needed in each
-    # function
-
+    # this algorithm is reasonably fast already, but it could be made faster by precalculating the powers of aod700, the log(p/p0), and
+    # the log(w) instead of repeating the calculations as needed in each function
     i0p = _calc_i0p(dni_extra, w, aod700, p)
 
     taub = _calc_taub(w, aod700, p)
@@ -405,8 +400,7 @@ def simplified_solis(apparent_elevation, aod700=0.1, precipitable_water=1.,
     taud = _calc_taud(w, aod700, p)
     d = _calc_d(aod700, p)
 
-    # this prevents the creation of nans at night instead of 0s
-    # it's also friendly to scalar and series inputs
+    # this prevents the creation of nans at night instead of 0s. it's also friendly to scalar and series inputs
     sin_elev = np.maximum(1.e-30, np.sin(np.radians(apparent_elevation)))
 
     dni = i0p * np.exp(-taub/sin_elev**b)
@@ -417,8 +411,10 @@ def simplified_solis(apparent_elevation, aod700=0.1, precipitable_water=1.,
     irrads['ghi'] = ghi
     irrads['dni'] = dni
     irrads['dhi'] = dhi
-
-    if isinstance(dni, pd.Series):
+    
+    # En lugar de evaluar la salida evaluar las entradas
+    if (any(isinstance(x, pd.Series) for x in (apparent_elevation, aod700, precipitable_water, pressure, dni_extra))) or (
+        any(isinstance(x, pd.DataFrame) for x in (apparent_elevation, aod700, precipitable_water, pressure, dni_extra))):
         irrads = pd.DataFrame.from_dict(irrads)
 
     return irrads
